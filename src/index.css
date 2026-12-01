@@ -1,0 +1,164 @@
+@import "tailwindcss";
+
+@theme {
+  --color-emerald-brand: #059669;
+  --color-amber-status: #D97706;
+  --color-slate-hint: #475569;
+  --color-cool-canvas: #F8FAFC;
+  --color-border-subtle: #E2E8F0;
+
+  --color-success: #047857;
+  --color-on-success: #FFFFFF;
+  --color-success-container: #D1FAE5;
+  --color-on-success-container: #065F46;
+
+  --color-warning: #D97706;
+  --color-on-warning: #2A2A2A;
+  --color-warning-container: #FEF3C7;
+  --color-on-warning-container: #92400E;
+
+  --color-error: #DC2626;
+  --color-on-error: #FFFFFF;
+  --color-error-container: #FEE2E2;
+  --color-on-error-container: #991B1B;
+
+  --color-light-primary: #059669;
+  --color-light-on-primary: #1C1C1C;
+  --color-light-primary-container: #D1FAE5;
+  --color-light-on-primary-container: #065F46;
+
+  --color-light-secondary: #475569;
+  --color-light-on-secondary: #FFFFFF;
+  --color-light-secondary-container: #F1F5F9;
+  --color-light-on-secondary-container: #1E293B;
+
+  --color-light-background: #F8FAFC;
+  --color-light-on-background: #0F172A;
+  --color-light-surface: #F8FAFC;
+  --color-light-surface-container-lowest: #FFFFFF;
+  --color-light-surface-container-low: #F1F5F9;
+  --color-light-surface-container: #E2E8F0;
+  --color-light-surface-container-high: #CBD5E1;
+  --color-light-on-surface: #0F172A;
+  --color-light-on-surface-variant: #475569;
+  --color-light-outline: #64748B;
+  --color-light-outline-variant: #E2E8F0;
+
+  --font-display: "Plus Jakarta Sans", sans-serif;
+  --font-headline: "Plus Jakarta Sans", sans-serif;
+  --font-title: "Plus Jakarta Sans", sans-serif;
+  --font-body: "DM Sans", sans-serif;
+  --font-label: "DM Sans", sans-serif;
+  --font-mono: "Source Code Pro", monospace;
+
+  --radius-sm: 6px;
+  --radius-DEFAULT: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-full: 9999px;
+
+  --spacing-gutter-xs: 4px;
+  --spacing-gutter-sm: 8px;
+  --spacing-gutter-md: 12px;
+  --spacing-gutter-lg: 16px;
+  --spacing-gutter-xl: 24px;
+  --spacing-section: 32px;
+  --spacing-page-margin: 16px;
+}
+
+@layer utilities {
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+  .text-display-lg {
+    font-size: 36px;
+    line-height: 42px;
+    letter-spacing: -0.5px;
+    font-weight: 700;
+  }
+  .text-headline-lg {
+    font-size: 24px;
+    line-height: 30px;
+    letter-spacing: -0.25px;
+    font-weight: 700;
+  }
+  .text-headline-md {
+    font-size: 18px;
+    line-height: 24px;
+    letter-spacing: -0.15px;
+    font-weight: 700;
+  }
+  .text-title-md {
+    font-size: 15px;
+    line-height: 20px;
+    letter-spacing: 0px;
+    font-weight: 600;
+  }
+  .text-body-md {
+    font-size: 14px;
+    line-height: 20px;
+    letter-spacing: 0px;
+    font-weight: 400;
+  }
+  .text-body-sm {
+    font-size: 12px;
+    line-height: 16px;
+    letter-spacing: 0px;
+    font-weight: 400;
+  }
+  .text-label-lg {
+    font-size: 14px;
+    line-height: 20px;
+    letter-spacing: 0px;
+    font-weight: 600;
+  }
+  .text-label-md {
+    font-size: 12px;
+    line-height: 16px;
+    letter-spacing: 0.1px;
+    font-weight: 600;
+  }
+  .text-label-sm {
+    font-size: 11px;
+    line-height: 14px;
+    letter-spacing: 0.2px;
+    font-weight: 600;
+  }
+  .text-mono-sm {
+    font-size: 11px;
+    line-height: 16px;
+    letter-spacing: 0px;
+    font-weight: 500;
+  }
+}
+
+@media print {
+  @page {
+    margin: 0;
+  }
+  body * {
+    visibility: hidden;
+  }
+  #thermal-receipt-print,
+  #thermal-receipt-print * {
+    visibility: visible;
+  }
+  #thermal-receipt-print {
+    position: fixed;
+    left: 0;
+    top: 0;
+    width: 58mm;
+    padding: 4mm 3mm;
+    font-size: 10px;
+    line-height: 1.35;
+    background: #ffffff;
+    color: #000000;
+    border: none !important;
+    box-shadow: none !important;
+  }
+  #thermal-receipt-print[data-receipt-paper="80mm"] {
+    width: 80mm;
+    padding: 6mm 4mm;
+    font-size: 11px;
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "name": "Kasir POS — Toko Kelontong Berkah",
+  "description": "Aplikasi kasir POS, manajemen multi-satuan, dan stok barang untuk Toko Kelontong Berkah.",
+  "requestFramePermissions": ["camera"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

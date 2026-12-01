@@ -1,0 +1,553 @@
+<!DOCTYPE html><html lang="id"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Master Barang &amp; Stok — Toko Kelontong Berkah</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="12954b994ccfd8e7===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'emerald-brand': '#059669',
+        'amber-status': '#D97706',
+        'slate-hint': '#475569',
+        'cool-canvas': '#F8FAFC',
+        'border-subtle': '#E2E8F0',
+        'success': '#047857',
+        'on-success': '#FFFFFF',
+        'success-container': '#D1FAE5',
+        'on-success-container': '#065F46',
+        'warning': '#D97706',
+        'on-warning': '#2A2A2A',
+        'warning-container': '#FEF3C7',
+        'on-warning-container': '#92400E',
+        'error': '#DC2626',
+        'on-error': '#FFFFFF',
+        'error-container': '#FEE2E2',
+        'on-error-container': '#991B1B',
+        'light-primary': '#059669',
+        'light-on-primary': '#1C1C1C',
+        'light-primary-container': '#D1FAE5',
+        'light-on-primary-container': '#065F46',
+        'light-secondary': '#475569',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#F1F5F9',
+        'light-on-secondary-container': '#1E293B',
+        'light-background': '#F8FAFC',
+        'light-on-background': '#0F172A',
+        'light-surface': '#F8FAFC',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#F1F5F9',
+        'light-surface-container': '#E2E8F0',
+        'light-surface-container-high': '#CBD5E1',
+        'light-on-surface': '#0F172A',
+        'light-on-surface-variant': '#475569',
+        'light-outline': '#64748B',
+        'light-outline-variant': '#E2E8F0',
+        'dark-primary': '#34D399',
+        'dark-on-primary': '#022C22',
+        'dark-primary-container': '#065F46',
+        'dark-on-primary-container': '#D1FAE5',
+        'dark-secondary': '#94A3B8',
+        'dark-on-secondary': '#0F172A',
+        'dark-secondary-container': '#1E293B',
+        'dark-on-secondary-container': '#E2E8F0',
+        'dark-background': '#0F172A',
+        'dark-on-background': '#F8FAFC',
+        'dark-surface': '#0F172A',
+        'dark-surface-container-lowest': '#1E293B',
+        'dark-surface-container-low': '#1E293B',
+        'dark-surface-container': '#334155',
+        'dark-surface-container-high': '#475569',
+        'dark-on-surface': '#F8FAFC',
+        'dark-on-surface-variant': '#CBD5E1',
+        'dark-outline': '#94A3B8',
+        'dark-outline-variant': '#334155',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '24px',
+        'section': '32px',
+        'page-margin': '16px',
+      },
+      fontFamily: {
+        'display': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'headline': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'title': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'mono': ['"Source Code Pro"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '42px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '30px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['18px', { lineHeight: '24px', letterSpacing: '-0.15px', fontWeight: '700' }],
+        'title-md': ['15px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'mono-sm': ['11px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+        'surface-enter': '180ms',
+        'surface-exit': '120ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@600;700;800&amp;family=Source+Code+Pro:wght@500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+  </style>
+</head>
+<body class="bg-light-surface text-light-on-surface font-body antialiased selection:bg-light-primary-container selection:text-light-on-primary-container">
+  <div class="min-h-screen flex flex-col bg-light-surface">
+
+    <!-- 1. Top Navigation Bar (Exact Shell Parity with KasirPOS) -->
+    <header class="min-h-[56px] bg-light-surface-container-lowest border-b border-light-outline-variant px-gutter-lg flex items-center justify-between gap-gutter-lg sticky top-0 z-30">
+      <div class="flex items-center gap-gutter-xl">
+        <div class="flex items-center gap-gutter-sm shrink-0">
+          <div class="w-8 h-8 rounded bg-light-primary text-light-on-primary flex items-center justify-center">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">storefront</span>
+          </div>
+          <span data-design-text-token="title-md" class="font-headline text-title-md text-light-on-surface whitespace-nowrap">Toko Kelontong Berkah</span>
+        </div>
+
+        <nav aria-label="Navigasi utama">
+          <div data-component-id="tabs-horizontal" data-component-type="tabs" data-component-variant="horizontal">
+            <div role="tablist" aria-label="Menu POS" class="inline-flex items-center gap-gutter-xs bg-light-surface-container-low p-gutter-xs rounded border border-light-outline-variant">
+              <button role="tab" id="nav-tab-kasir" aria-selected="false" tabindex="-1" class="px-gutter-md py-1 rounded-sm text-light-on-surface-variant hover:text-light-on-surface font-label transition-colors duration-state-change ease-state-change whitespace-nowrap">
+                <span data-design-text-token="label-md" class="font-label text-label-md">Kasir</span>
+              </button>
+              <button role="tab" id="nav-tab-master" aria-selected="true" tabindex="0" class="px-gutter-md py-1 rounded-sm bg-light-primary text-light-on-primary font-label transition-colors duration-state-change ease-state-change whitespace-nowrap">
+                <span data-design-text-token="label-md" class="font-label text-label-md">Master Barang</span>
+              </button>
+              <button role="tab" id="nav-tab-riwayat" aria-selected="false" tabindex="-1" class="px-gutter-md py-1 rounded-sm text-light-on-surface-variant hover:text-light-on-surface font-label transition-colors duration-state-change ease-state-change whitespace-nowrap">
+                <span data-design-text-token="label-md" class="font-label text-label-md">Riwayat &amp; Laporan</span>
+              </button>
+            </div>
+          </div>
+        </nav>
+      </div>
+
+      <div class="flex items-center gap-gutter-md shrink-0">
+        <div class="flex items-center gap-gutter-xs">
+          <button id="network-status-toggle" type="button" data-component-id="badge-success" data-component-type="badge" data-component-variant="success" class="inline-flex items-center gap-1.5 px-gutter-md py-1 rounded-full bg-success-container text-on-success-container font-label transition-colors duration-state-change ease-state-change cursor-pointer whitespace-nowrap">
+            <span class="w-2 h-2 rounded-full bg-emerald-brand" aria-hidden="true"></span>
+            <span data-design-text-token="label-md" class="font-label text-label-md">Online • Synced</span>
+          </button>
+        </div>
+
+        <div class="inline-flex items-center gap-gutter-sm px-gutter-md py-1 rounded-full bg-light-surface-container-low border border-light-outline-variant">
+          <span class="material-symbols-outlined text-[16px] text-light-on-surface-variant" aria-hidden="true">person</span>
+          <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface whitespace-nowrap">Kasir: Budi</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-1 max-w-7xl w-full mx-auto p-gutter-xl flex flex-col gap-gutter-lg">
+
+      <!-- Page Header + Primary Action -->
+      <div class="flex flex-wrap items-center justify-between gap-gutter-lg">
+        <div class="flex flex-col gap-gutter-xs">
+          <h1 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-light-on-surface">Master Barang &amp; Stok</h1>
+          <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant">Kelola stok satuan terkecil, konversi multi-satuan, dan barcode SKU toko.</p>
+        </div>
+
+        <button id="btn-open-add-drawer" type="button" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" class="inline-flex items-center justify-center gap-gutter-sm bg-light-primary hover:bg-emerald-brand text-light-on-primary px-gutter-lg py-gutter-md rounded font-label transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-brand focus-visible:ring-offset-2 whitespace-nowrap">
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">add</span>
+          <span data-design-text-token="label-lg" class="font-label text-label-lg">Tambah Barang</span>
+        </button>
+      </div>
+
+      <!-- Search & Category Filter Row -->
+      <div class="flex flex-wrap items-center justify-between gap-gutter-md bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-md">
+        <label data-component-id="input-field-icon" data-component-type="input-field" data-component-variant="with-icon" class="relative flex items-center flex-1 min-w-[260px] bg-light-surface-container-lowest border border-light-outline-variant focus-within:border-emerald-brand rounded-md px-gutter-md py-gutter-sm transition-colors duration-state-change ease-state-change">
+          <span class="sr-only font-label text-label-md">Cari barang atau barcode</span>
+          <span aria-hidden="true" class="material-symbols-outlined text-[20px] text-emerald-brand mr-gutter-sm">search</span>
+          <input id="master-search-input" type="search" placeholder="Cari nama barang, barcode, atau kategori..." class="w-full border-0 bg-transparent p-0 font-body text-body-md text-light-on-surface placeholder:text-light-outline focus:ring-0">
+        </label>
+
+        <div id="master-category-pills" class="flex flex-wrap items-center gap-gutter-xs" role="group" aria-label="Filter kategori">
+          <button type="button" data-cat="Semua" class="m-cat-pill px-gutter-md py-1.5 rounded-full bg-light-primary text-light-on-primary font-label text-label-md whitespace-nowrap">Semua</button>
+          <button type="button" data-cat="Sembako" class="m-cat-pill px-gutter-md py-1.5 rounded-full bg-light-surface-container-low text-light-on-surface-variant hover:text-light-on-surface font-label text-label-md whitespace-nowrap">Sembako</button>
+          <button type="button" data-cat="Minuman" class="m-cat-pill px-gutter-md py-1.5 rounded-full bg-light-surface-container-low text-light-on-surface-variant hover:text-light-on-surface font-label text-label-md whitespace-nowrap">Minuman</button>
+          <button type="button" data-cat="Makanan Ringan" class="m-cat-pill px-gutter-md py-1.5 rounded-full bg-light-surface-container-low text-light-on-surface-variant hover:text-light-on-surface font-label text-label-md whitespace-nowrap">Makanan Ringan</button>
+          <button type="button" data-cat="Rokok" class="m-cat-pill px-gutter-md py-1.5 rounded-full bg-light-surface-container-low text-light-on-surface-variant hover:text-light-on-surface font-label text-label-md whitespace-nowrap">Rokok</button>
+          <button type="button" data-cat="Kebutuhan Rumah" class="m-cat-pill px-gutter-md py-1.5 rounded-full bg-light-surface-container-low text-light-on-surface-variant hover:text-light-on-surface font-label text-label-md whitespace-nowrap">Kebutuhan Rumah</button>
+        </div>
+      </div>
+
+      <!-- Searchable Data Table -->
+      <div class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-light-surface-container-low border-b border-light-outline-variant">
+                <th scope="col" class="px-gutter-lg py-gutter-md font-label text-label-md text-light-on-surface-variant whitespace-nowrap">Nama Barang</th>
+                <th scope="col" class="px-gutter-lg py-gutter-md font-label text-label-md text-light-on-surface-variant whitespace-nowrap">Kategori</th>
+                <th scope="col" class="px-gutter-lg py-gutter-md font-label text-label-md text-light-on-surface-variant whitespace-nowrap">Stok Dasar</th>
+                <th scope="col" class="px-gutter-lg py-gutter-md font-label text-label-md text-light-on-surface-variant whitespace-nowrap">Konversi Satuan &amp; Harga Jual</th>
+                <th scope="col" class="px-gutter-lg py-gutter-md font-label text-label-md text-light-on-surface-variant text-right whitespace-nowrap">Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="master-table-body" class="divide-y divide-light-outline-variant">
+              <!-- Populated by JS -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </main>
+
+    <!-- Slide-Over Drawer: + Tambah Barang Multi-Satuan -->
+    <div id="add-product-drawer" role="dialog" aria-modal="true" aria-labelledby="drawer-title" class="hidden fixed inset-0 z-50 flex justify-end bg-light-on-surface/40">
+      <div class="w-full max-w-lg bg-light-surface-container-lowest h-full border-l border-light-outline-variant flex flex-col justify-between overflow-y-auto">
+        <div class="px-gutter-xl py-gutter-lg border-b border-light-outline-variant flex items-center justify-between">
+          <h2 id="drawer-title" data-design-text-token="headline-md" class="font-headline text-headline-md text-light-on-surface">Tambah Barang Baru</h2>
+          <button id="btn-close-drawer" type="button" aria-label="Tutup panel" class="w-8 h-8 rounded border border-light-outline-variant flex items-center justify-center text-light-on-surface-variant hover:bg-light-surface-container-low">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">close</span>
+          </button>
+        </div>
+
+        <form id="add-product-form" class="flex-1 p-gutter-xl flex flex-col gap-gutter-lg">
+          <div class="flex flex-col gap-gutter-xs">
+            <label for="input-prod-name" class="font-label text-label-md text-light-on-surface">Nama Barang</label>
+            <input id="input-prod-name" type="text" required placeholder="Contoh: Susu Kental Manis Frisian Flag" class="rounded border border-light-outline-variant bg-light-surface-container-lowest px-gutter-md py-gutter-sm font-body text-body-md text-light-on-surface focus:border-emerald-brand focus:ring-0">
+          </div>
+
+          <div class="grid grid-cols-3 gap-gutter-md">
+            <div class="flex flex-col gap-gutter-xs">
+              <label for="input-prod-cat" class="font-label text-label-md text-light-on-surface">Kategori</label>
+              <select id="input-prod-cat" class="rounded border border-light-outline-variant bg-light-surface-container-lowest px-gutter-md py-gutter-sm font-body text-body-md text-light-on-surface focus:border-emerald-brand focus:ring-0">
+                <option value="Sembako">Sembako</option>
+                <option value="Minuman">Minuman</option>
+                <option value="Makanan Ringan">Makanan Ringan</option>
+                <option value="Rokok">Rokok</option>
+                <option value="Kebutuhan Rumah">Kebutuhan Rumah</option>
+              </select>
+            </div>
+            <div class="flex flex-col gap-gutter-xs">
+              <label for="input-prod-stock" class="font-label text-label-md text-light-on-surface">Stok Awal</label>
+              <input id="input-prod-stock" type="number" required value="120" min="0" class="rounded border border-light-outline-variant bg-light-surface-container-lowest px-gutter-md py-gutter-sm font-body text-body-md text-light-on-surface tabular-nums focus:border-emerald-brand focus:ring-0">
+            </div>
+            <div class="flex flex-col gap-gutter-xs">
+              <label for="input-prod-baseunit" class="font-label text-label-md text-light-on-surface">Satuan Terkecil</label>
+              <input id="input-prod-baseunit" type="text" required value="pcs" class="rounded border border-light-outline-variant bg-light-surface-container-lowest px-gutter-md py-gutter-sm font-body text-body-md text-light-on-surface focus:border-emerald-brand focus:ring-0">
+            </div>
+          </div>
+
+          <!-- Multi-Unit Conversions & Barcodes -->
+          <div class="flex flex-col gap-gutter-sm pt-gutter-sm border-t border-light-outline-variant">
+            <div class="flex items-center justify-between">
+              <span class="font-title text-title-md text-light-on-surface">Konversi Satuan &amp; Barcode</span>
+              <button id="btn-add-unit-row" type="button" class="inline-flex items-center gap-1 px-gutter-sm py-1 rounded border border-light-outline-variant bg-light-surface-container-low hover:border-emerald-brand font-label text-label-sm text-light-primary">
+                <span class="material-symbols-outlined text-[14px]" aria-hidden="true">add</span>
+                <span>Tambah Satuan</span>
+              </button>
+            </div>
+
+            <div id="unit-rows-container" class="flex flex-col gap-gutter-sm">
+              <!-- Default 2 unit rows -->
+              <div class="unit-conv-row grid grid-cols-12 gap-gutter-xs bg-light-surface border border-light-outline-variant rounded p-gutter-sm">
+                <div class="col-span-3">
+                  <label class="font-label text-label-sm text-light-on-surface-variant block mb-0.5">Satuan</label>
+                  <input type="text" class="u-name w-full rounded-sm border border-light-outline-variant bg-light-surface-container-lowest px-2 py-1 font-body text-body-sm" value="Pcs" required>
+                </div>
+                <div class="col-span-2">
+                  <label class="font-label text-label-sm text-light-on-surface-variant block mb-0.5">Isi</label>
+                  <input type="number" class="u-qty w-full rounded-sm border border-light-outline-variant bg-light-surface-container-lowest px-2 py-1 font-body text-body-sm tabular-nums" value="1" min="1" required>
+                </div>
+                <div class="col-span-3">
+                  <label class="font-label text-label-sm text-light-on-surface-variant block mb-0.5">Harga (Rp)</label>
+                  <input type="number" class="u-price w-full rounded-sm border border-light-outline-variant bg-light-surface-container-lowest px-2 py-1 font-body text-body-sm tabular-nums" value="3100" min="0" required>
+                </div>
+                <div class="col-span-4">
+                  <label class="font-label text-label-sm text-light-on-surface-variant block mb-0.5">Barcode</label>
+                  <input type="text" class="u-barcode w-full rounded-sm border border-light-outline-variant bg-light-surface-container-lowest px-2 py-1 font-mono text-mono-sm tabular-nums" value="8998866200999" required>
+                </div>
+              </div>
+              <div class="unit-conv-row grid grid-cols-12 gap-gutter-xs bg-light-surface border border-light-outline-variant rounded p-gutter-sm">
+                <div class="col-span-3">
+                  <label class="font-label text-label-sm text-light-on-surface-variant block mb-0.5">Satuan</label>
+                  <input type="text" class="u-name w-full rounded-sm border border-light-outline-variant bg-light-surface-container-lowest px-2 py-1 font-body text-body-sm" value="Dus">
+                </div>
+                <div class="col-span-2">
+                  <label class="font-label text-label-sm text-light-on-surface-variant block mb-0.5">Isi</label>
+                  <input type="number" class="u-qty w-full rounded-sm border border-light-outline-variant bg-light-surface-container-lowest px-2 py-1 font-body text-body-sm tabular-nums" value="40" min="1">
+                </div>
+                <div class="col-span-3">
+                  <label class="font-label text-label-sm text-light-on-surface-variant block mb-0.5">Harga (Rp)</label>
+                  <input type="number" class="u-price w-full rounded-sm border border-light-outline-variant bg-light-surface-container-lowest px-2 py-1 font-body text-body-sm tabular-nums" value="118000" min="0">
+                </div>
+                <div class="col-span-4">
+                  <label class="font-label text-label-sm text-light-on-surface-variant block mb-0.5">Barcode</label>
+                  <input type="text" class="u-barcode w-full rounded-sm border border-light-outline-variant bg-light-surface-container-lowest px-2 py-1 font-mono text-mono-sm tabular-nums" value="8998866200998">
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="mt-auto pt-gutter-lg border-t border-light-outline-variant flex items-center justify-end gap-gutter-sm">
+            <button id="btn-cancel-drawer" type="button" class="px-gutter-lg py-gutter-sm rounded border border-light-outline-variant bg-light-surface-container-lowest hover:bg-light-surface-container-low font-label text-label-md text-light-on-surface">Batal</button>
+            <button type="submit" class="px-gutter-xl py-gutter-sm rounded bg-light-primary hover:bg-emerald-brand font-label text-label-lg text-light-on-primary">Simpan Barang</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const INVENTORY = [
+      {
+        name: 'Indomie Goreng Original',
+        category: 'Sembako',
+        stock: 240,
+        baseUnit: 'pcs',
+        barcode: '8998866200011',
+        units: [
+          { label: 'Pcs', price: 3100 },
+          { label: 'Renceng (5)', price: 14000 },
+          { label: 'Dus (40)', price: 118000 }
+        ]
+      },
+      {
+        name: 'Kopi Kapal Api Special',
+        category: 'Minuman',
+        stock: 850,
+        baseUnit: 'sachet',
+        barcode: '8991002101012',
+        units: [
+          { label: 'Sachet', price: 2000 },
+          { label: 'Renceng (10)', price: 18500 },
+          { label: 'Dus (120)', price: 215000 }
+        ]
+      },
+      {
+        name: 'Minyak Goreng Bimoli 1L',
+        category: 'Sembako',
+        stock: 42,
+        baseUnit: 'pcs',
+        barcode: '8992696401129',
+        units: [
+          { label: 'Pcs', price: 38000 },
+          { label: 'Dus (12)', price: 448000 }
+        ]
+      },
+      {
+        name: 'Teh Pucuk Harum 350ml',
+        category: 'Minuman',
+        stock: 156,
+        baseUnit: 'botol',
+        barcode: '8996001600269',
+        units: [
+          { label: 'Pcs', price: 3500 },
+          { label: 'Dus (24)', price: 78000 }
+        ]
+      },
+      {
+        name: 'Beras Ramos Setra 5kg',
+        category: 'Sembako',
+        stock: 18,
+        baseUnit: 'karung',
+        barcode: '8993115002014',
+        units: [
+          { label: 'Karung (5kg)', price: 74500 }
+        ]
+      },
+      {
+        name: 'Sampoerna A Mild 16',
+        category: 'Rokok',
+        stock: 75,
+        baseUnit: 'bks',
+        barcode: '8999909001615',
+        units: [
+          { label: 'Pcs', price: 33500 },
+          { label: 'Slop (10)', price: 328000 }
+        ]
+      },
+      {
+        name: 'Chitato Sapi Panggang 68g',
+        category: 'Makanan Ringan',
+        stock: 54,
+        baseUnit: 'pcs',
+        barcode: '8996001300121',
+        units: [
+          { label: 'Pcs', price: 11500 },
+          { label: 'Dus (30)', price: 330000 }
+        ]
+      },
+      {
+        name: 'Sunlight Jeruk Nipis 755ml',
+        category: 'Kebutuhan Rumah',
+        stock: 36,
+        baseUnit: 'pcs',
+        barcode: '8999999502348',
+        units: [
+          { label: 'Pcs', price: 16500 },
+          { label: 'Dus (12)', price: 192000 }
+        ]
+      }
+    ];
+
+    let activeCat = 'Semua';
+    let query = '';
+
+    function formatRp(n) {
+      return 'Rp ' + Math.round(n).toLocaleString('id-ID');
+    }
+
+    function renderTable() {
+      const tbody = document.getElementById('master-table-body');
+      const q = query.trim().toLowerCase();
+      const rows = INVENTORY.filter(item => {
+        const matchCat = activeCat === 'Semua' || item.category === activeCat;
+        const matchQ = !q || item.name.toLowerCase().includes(q) || item.barcode.includes(q);
+        return matchCat && matchQ;
+      });
+
+      tbody.innerHTML = rows.map(item => `
+        <tr class="hover:bg-light-surface transition-colors duration-state-change">
+          <td class="px-gutter-lg py-gutter-md">
+            <div class="flex flex-col">
+              <span class="font-title text-title-md text-light-on-surface">${item.name}</span>
+              <span class="font-mono text-mono-sm text-light-outline tabular-nums">${item.barcode}</span>
+            </div>
+          </td>
+          <td class="px-gutter-lg py-gutter-md whitespace-nowrap">
+            <span class="inline-flex items-center px-gutter-sm py-0.5 rounded-full bg-light-surface-container-low text-light-on-surface-variant font-label text-label-sm">${item.category}</span>
+          </td>
+          <td class="px-gutter-lg py-gutter-md whitespace-nowrap">
+            <span class="font-label text-label-md text-light-on-surface tabular-nums">${item.stock} ${item.baseUnit}</span>
+          </td>
+          <td class="px-gutter-lg py-gutter-md">
+            <div class="flex flex-wrap items-center gap-gutter-xs">
+              ${item.units.map(u => `
+                <span class="inline-flex items-center gap-1 px-gutter-sm py-0.5 rounded-sm bg-light-surface border border-light-outline-variant font-label text-label-sm text-light-on-surface tabular-nums whitespace-nowrap">
+                  <span class="text-light-on-surface-variant">${u.label} =</span>
+                  <span class="text-light-on-surface font-semibold">${formatRp(u.price)}</span>
+                </span>
+              `).join('')}
+            </div>
+          </td>
+          <td class="px-gutter-lg py-gutter-md text-right whitespace-nowrap">
+            <button type="button" aria-label="Edit ${item.name}" class="inline-flex items-center justify-center w-8 h-8 rounded border border-light-outline-variant bg-light-surface-container-lowest hover:border-emerald-brand text-light-on-surface-variant hover:text-light-primary transition-colors duration-state-change">
+              <span class="material-symbols-outlined text-[16px]" aria-hidden="true">edit</span>
+            </button>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    document.getElementById('master-search-input').addEventListener('input', (e) => {
+      query = e.target.value;
+      renderTable();
+    });
+
+    document.getElementById('master-category-pills').addEventListener('click', (e) => {
+      const btn = e.target.closest('.m-cat-pill');
+      if (!btn) return;
+      activeCat = btn.getAttribute('data-cat');
+      document.querySelectorAll('.m-cat-pill').forEach(el => {
+        const isActive = el.getAttribute('data-cat') === activeCat;
+        el.className = isActive
+          ? 'm-cat-pill px-gutter-md py-1.5 rounded-full bg-light-primary text-light-on-primary font-label text-label-md whitespace-nowrap'
+          : 'm-cat-pill px-gutter-md py-1.5 rounded-full bg-light-surface-container-low text-light-on-surface-variant hover:text-light-on-surface font-label text-label-md whitespace-nowrap';
+      });
+      renderTable();
+    });
+
+    const drawer = document.getElementById('add-product-drawer');
+    document.getElementById('btn-open-add-drawer').addEventListener('click', () => drawer.classList.remove('hidden'));
+    document.getElementById('btn-close-drawer').addEventListener('click', () => drawer.classList.add('hidden'));
+    document.getElementById('btn-cancel-drawer').addEventListener('click', () => drawer.classList.add('hidden'));
+
+    document.getElementById('btn-add-unit-row').addEventListener('click', () => {
+      const row = document.createElement('div');
+      row.className = 'unit-conv-row grid grid-cols-12 gap-gutter-xs bg-light-surface border border-light-outline-variant rounded p-gutter-sm';
+      row.innerHTML = `
+        <div class="col-span-3">
+          <input type="text" placeholder="Renceng" class="u-name w-full rounded-sm border border-light-outline-variant bg-light-surface-container-lowest px-2 py-1 font-body text-body-sm">
+        </div>
+        <div class="col-span-2">
+          <input type="number" placeholder="10" min="1" class="u-qty w-full rounded-sm border border-light-outline-variant bg-light-surface-container-lowest px-2 py-1 font-body text-body-sm tabular-nums">
+        </div>
+        <div class="col-span-3">
+          <input type="number" placeholder="14000" min="0" class="u-price w-full rounded-sm border border-light-outline-variant bg-light-surface-container-lowest px-2 py-1 font-body text-body-sm tabular-nums">
+        </div>
+        <div class="col-span-4">
+          <input type="text" placeholder="Barcode" class="u-barcode w-full rounded-sm border border-light-outline-variant bg-light-surface-container-lowest px-2 py-1 font-mono text-mono-sm tabular-nums">
+        </div>
+      `;
+      document.getElementById('unit-rows-container').appendChild(row);
+    });
+
+    document.getElementById('add-product-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const name = document.getElementById('input-prod-name').value.trim();
+      const category = document.getElementById('input-prod-cat').value;
+      const stock = parseInt(document.getElementById('input-prod-stock').value, 10) || 0;
+      const baseUnit = document.getElementById('input-prod-baseunit').value.trim() || 'pcs';
+      const unitRows = Array.from(document.querySelectorAll('.unit-conv-row'));
+      const units = unitRows.map(r => {
+        const uName = r.querySelector('.u-name').value.trim();
+        const uQty = parseInt(r.querySelector('.u-qty').value, 10) || 1;
+        const uPrice = parseInt(r.querySelector('.u-price').value, 10) || 0;
+        return uName ? { label: uQty > 1 ? `${uName} (${uQty})` : uName, price: uPrice } : null;
+      }).filter(Boolean);
+      const barcode = unitRows[0]?.querySelector('.u-barcode').value.trim() || '8990000000001';
+      if (name) {
+        INVENTORY.unshift({ name, category, stock, baseUnit, barcode, units });
+        renderTable();
+      }
+      drawer.classList.add('hidden');
+      e.target.reset();
+    });
+
+    renderTable();
+  </script>
+
+
+</body></html>
