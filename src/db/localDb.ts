@@ -1,5 +1,7 @@
 import Dexie, { Table } from 'dexie';
 import {
+  CashierRecord,
+  CashierRole,
   CartItem,
   CatalogUnitRecord,
   Category,
@@ -11,6 +13,43 @@ import {
   TransactionItem,
   TransactionRecord,
 } from '../types/pos';
+
+const DEMO_CLEARED_KEY = 'pos_berkah_demo_cleared';
+const DEMO_FLAGS_META_KEY = 'demo_flags_v1';
+const DEVICE_CODE_KEY = 'pos_berkah_device_code';
+
+function getDeviceCode(): string {
+  try {
+    const saved = localStorage.getItem(DEVICE_CODE_KEY);
+    if (saved) return saved;
+    const code = crypto.randomUUID().replace(/-/g, '').slice(0, 3).toUpperCase();
+    localStorage.setItem(DEVICE_CODE_KEY, code);
+    return code;
+  } catch {
+    return 'LOC';
+  }
+}
+
+export async function hashPin(pin: string): Promise<string> {
+  if (globalThis.crypto?.subtle) {
+    const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(pin));
+    return Array.from(new Uint8Array(digest))
+      .map((byte) => byte.toString(16).padStart(2, '0'))
+      .join('');
+  }
+
+  // Fallback untuk HTTP LAN where Web Crypto tidak tersedia. Bukan untuk produksi.
+  let hash = 2166136261;
+  for (const char of pin) {
+    hash ^= char.charCodeAt(0);
+    hash = Math.imul(hash, 16777619);
+  }
+  return `fallback-${(hash >>> 0).toString(16).padStart(8, '0')}`;
+}
+
+export async function verifyPin(pin: string, hash: string): Promise<boolean> {
+  return (await hashPin(pin)) === hash;
+}
 
 export const CATEGORIES: readonly Category[] = [
   'Sembako',
@@ -65,6 +104,7 @@ class PosKelontongDB extends Dexie {
   transactions!: Table<TransactionRecord, string>;
   heldCarts!: Table<HeldCartRecord, string>;
   syncMeta!: Table<SyncMetaRecord, string>;
+  cashiers!: Table<CashierRecord, string>;
 
   constructor() {
     super('pos_kelontong_berkah_db');
@@ -74,6 +114,14 @@ class PosKelontongDB extends Dexie {
       transactions: 'id, idempotency_key, receipt_number, created_at, status',
       heldCarts: 'id, created_at',
       syncMeta: 'key',
+    });
+    this.version(2).stores({
+      products: 'id, name, category, updated_at, is_dirty',
+      catalog: 'unit_id, product_id, product_name, category, barcode, is_primary, updated_at, is_dirty',
+      transactions: 'id, idempotency_key, receipt_number, created_at, status',
+      heldCarts: 'id, created_at',
+      syncMeta: 'key',
+      cashiers: 'id, name, role',
     });
   }
 }
@@ -344,11 +392,88 @@ export const INITIAL_DEMO_CART: CartItem[] = [
 
 let seedPromise: Promise<void> | null = null;
 
+export function isDemoCleared(): boolean {
+  try {
+    return localStorage.getItem(DEMO_CLEARED_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+export async function hasDemoData(): Promise<boolean> {
+  const [products, transactions] = await Promise.all([
+    localDb.products.filter((row) => row.is_demo === true).count(),
+    localDb.transactions.filter((row) => row.is_demo === true).count(),
+  ]);
+  return products + transactions > 0;
+}
+
+export async function clearDemoData(): Promise<void> {
+  try {
+    localStorage.setItem(DEMO_CLEARED_KEY, '1');
+  } catch {
+    // Ignore storage quota / privacy mode errors
+  }
+
+  await localDb.transaction(
+    'rw',
+    [localDb.products, localDb.catalog, localDb.transactions, localDb.syncMeta],
+    async () => {
+      const demoProductIds = (await localDb.products
+        .filter((row) => row.is_demo === true)
+        .primaryKeys()) as string[];
+      const demoCatalogIds = (await localDb.catalog
+        .filter((row) => row.is_demo === true)
+        .primaryKeys()) as string[];
+      const demoTransactionIds = (await localDb.transactions
+        .filter((row) => row.is_demo === true)
+        .primaryKeys()) as string[];
+
+      await localDb.products.bulkDelete(demoProductIds);
+      await localDb.catalog.bulkDelete(demoCatalogIds);
+      await localDb.transactions.bulkDelete(demoTransactionIds);
+      await localDb.syncMeta.put({ key: DEMO_FLAGS_META_KEY, value: 'cleared' });
+    }
+  );
+}
+
+async function ensureDemoFlags(): Promise<void> {
+  const flagged = await localDb.syncMeta.get(DEMO_FLAGS_META_KEY);
+  if (flagged) return;
+
+  const seedProductIds = SEED_PRODUCTS.map((p) => p.id);
+  const seedTransactionIds = SEED_TRANSACTIONS.map((t) => t.id);
+
+  await localDb.transaction(
+    'rw',
+    [localDb.products, localDb.catalog, localDb.transactions, localDb.syncMeta],
+    async () => {
+      await localDb.products
+        .where('id')
+        .anyOf(seedProductIds)
+        .modify({ is_demo: true });
+      await localDb.catalog
+        .filter((row) => seedProductIds.includes(row.product_id))
+        .modify({ is_demo: true });
+      await localDb.transactions
+        .where('id')
+        .anyOf(seedTransactionIds)
+        .modify({ is_demo: true });
+      await localDb.syncMeta.put({ key: DEMO_FLAGS_META_KEY, value: '1' });
+    }
+  );
+}
+
 export async function ensureSeeded(): Promise<void> {
   if (seedPromise) return seedPromise;
   seedPromise = (async () => {
+    if (isDemoCleared()) return;
+
     const count = await localDb.catalog.count();
-    if (count > 0) return;
+    if (count > 0) {
+      await ensureDemoFlags();
+      return;
+    }
 
     const now = new Date().toISOString();
     const productRows: ProductRecord[] = [];
@@ -362,6 +487,7 @@ export async function ensureSeeded(): Promise<void> {
         base_unit: p.base_unit,
         stock_in_base_unit: p.stock_in_base_unit,
         updated_at: now,
+        is_demo: true,
       });
 
       p.units.forEach((u, idx) => {
@@ -378,6 +504,7 @@ export async function ensureSeeded(): Promise<void> {
           stock_in_base_unit: p.stock_in_base_unit,
           is_primary: idx === 0,
           updated_at: now,
+          is_demo: true,
         });
       });
     }
@@ -390,8 +517,11 @@ export async function ensureSeeded(): Promise<void> {
         if (recheck > 0) return;
         await localDb.products.bulkPut(productRows);
         await localDb.catalog.bulkPut(catalogRows);
-        await localDb.transactions.bulkPut(SEED_TRANSACTIONS);
+        await localDb.transactions.bulkPut(
+          SEED_TRANSACTIONS.map((trx) => ({ ...trx, is_demo: true }))
+        );
         await localDb.syncMeta.put({ key: 'last_sync', value: now });
+        await localDb.syncMeta.put({ key: DEMO_FLAGS_META_KEY, value: '1' });
       }
     );
   })();
@@ -449,6 +579,7 @@ export async function saveProductWithUnits(input: {
     base_unit: input.base_unit.trim() || 'pcs',
     stock_in_base_unit: Math.max(0, Math.round(input.stock_in_base_unit)),
     updated_at: now,
+    is_dirty: true,
   };
 
   const catalogRecords: CatalogUnitRecord[] = input.units.map((u, idx) => ({
@@ -464,6 +595,7 @@ export async function saveProductWithUnits(input: {
     stock_in_base_unit: productRecord.stock_in_base_unit,
     is_primary: idx === 0,
     updated_at: now,
+    is_dirty: true,
   }));
 
   await localDb.transaction('rw', [localDb.products, localDb.catalog], async () => {
@@ -508,9 +640,9 @@ export async function recordOfflineCheckout(params: {
       const transactionRecord: TransactionRecord = {
         id,
         idempotency_key: idempotencyKey,
-        receipt_number: `TKB-${dateStamp}-${seq}`,
+        receipt_number: `TKB-${dateStamp}-${getDeviceCode()}-${seq}-${crypto.randomUUID().slice(0, 4).toUpperCase()}`,
         created_at: iso,
-        cashier: params.cashier || 'Budi',
+        cashier: params.cashier || 'Kasir',
         items: params.items,
         subtotal: params.subtotal,
         discount: params.discount,
@@ -534,7 +666,12 @@ export async function recordOfflineCheckout(params: {
       for (const [productId, deductedStock] of deductionsByProduct.entries()) {
         const prod = await localDb.products.get(productId);
         const currentStock = prod?.stock_in_base_unit ?? 0;
-        const nextStock = Math.max(0, currentStock - deductedStock);
+        if (currentStock < deductedStock) {
+          throw new Error(
+            `Stok ${prod?.name || productId} tidak cukup. Tersedia ${currentStock}, dibutuhkan ${deductedStock}.`
+          );
+        }
+        const nextStock = currentStock - deductedStock;
 
         if (prod) {
           await localDb.products.update(productId, {
@@ -555,4 +692,71 @@ export async function recordOfflineCheckout(params: {
       return transactionRecord;
     }
   );
+}
+
+export async function ensureCashierSeed(cashierName: string): Promise<void> {
+  if ((await localDb.cashiers.count()) > 0) return;
+  const now = new Date().toISOString();
+  await localDb.cashiers.put({
+    id: `cashier-${crypto.randomUUID().slice(0, 8)}`,
+    name: cashierName.trim() || 'Kasir',
+    pin_hash: await hashPin('1234'),
+    role: 'admin',
+    must_change_pin: true,
+    created_at: now,
+    updated_at: now,
+  });
+}
+
+export async function authenticateCashier(
+  identifier: string,
+  pin: string
+): Promise<CashierRecord | null> {
+  const clean = identifier.trim().toLowerCase();
+  const cashiers = await localDb.cashiers.toArray();
+  const matched = cashiers.find(
+    (c) => c.id.toLowerCase() === clean || c.name.toLowerCase() === clean
+  );
+  if (!matched) return null;
+  return (await verifyPin(pin, matched.pin_hash)) ? matched : null;
+}
+
+export async function saveCashier(input: {
+  id?: string | null;
+  name: string;
+  pin?: string;
+  role: CashierRole;
+}): Promise<CashierRecord> {
+  const now = new Date().toISOString();
+  const existing = input.id ? await localDb.cashiers.get(input.id) : undefined;
+  const record: CashierRecord = {
+    id: existing?.id || `cashier-${crypto.randomUUID().slice(0, 8)}`,
+    name: input.name.trim() || 'Kasir',
+    pin_hash: input.pin
+      ? await hashPin(input.pin)
+      : existing?.pin_hash || (await hashPin('1234')),
+    role: input.role,
+    must_change_pin: existing ? existing.must_change_pin : false,
+    created_at: existing?.created_at || now,
+    updated_at: now,
+  };
+  await localDb.cashiers.put(record);
+  return record;
+}
+
+export async function updateCashierPin(id: string, newPin: string): Promise<CashierRecord> {
+  const existing = await localDb.cashiers.get(id);
+  if (!existing) throw new Error('Data kasir tidak ditemukan.');
+  const updated: CashierRecord = {
+    ...existing,
+    pin_hash: await hashPin(newPin),
+    must_change_pin: false,
+    updated_at: new Date().toISOString(),
+  };
+  await localDb.cashiers.put(updated);
+  return updated;
+}
+
+export async function deleteCashier(id: string): Promise<void> {
+  await localDb.cashiers.delete(id);
 }

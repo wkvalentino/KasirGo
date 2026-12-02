@@ -1,5 +1,7 @@
 @import "tailwindcss";
 
+@custom-variant dark (&:where(.dark, .dark *));
+
 @theme {
   --color-emerald-brand: #059669;
   --color-amber-status: #D97706;
@@ -132,6 +134,136 @@
   }
 }
 
+/* Dark mode surface remapping. Components use utility classes, so we remap the
+   shared slate/white tokens once instead of editing every component. */
+.dark {
+  color-scheme: dark;
+}
+
+.dark body,
+.dark .bg-light-surface {
+  background-color: #0b1220;
+  color: #e2e8f0;
+}
+
+.dark .bg-white,
+.dark .bg-slate-50,
+.dark .bg-slate-100,
+.dark .bg-light-surface-container-lowest,
+.dark .bg-light-surface-container-low {
+  background-color: #111c2e;
+}
+
+.dark .bg-slate-200,
+.dark .bg-slate-300 {
+  background-color: #334155;
+}
+
+.dark .text-slate-900,
+.dark .text-slate-800,
+.dark .text-slate-700,
+.dark .text-light-on-surface,
+.dark .text-light-on-background {
+  color: #f1f5f9;
+}
+
+.dark .text-slate-600,
+.dark .text-slate-500,
+.dark .text-light-on-surface-variant {
+  color: #cbd5e1;
+}
+
+.dark .text-slate-400 {
+  color: #94a3b8;
+}
+
+.dark .border-slate-200,
+.dark .border-slate-100,
+.dark .border-slate-300,
+.dark .border-light-outline-variant,
+.dark .border-emerald-200,
+.dark .border-sky-200,
+.dark .border-indigo-200,
+.dark .border-amber-200 {
+  border-color: #334155;
+}
+
+.dark .divide-slate-100 > :not([hidden]) ~ :not([hidden]),
+.dark .divide-slate-200 > :not([hidden]) ~ :not([hidden]) {
+  border-color: #334155;
+}
+
+.dark .text-emerald-600,
+.dark .text-emerald-700,
+.dark .text-emerald-800,
+.dark .text-emerald-900 {
+  color: #6ee7b7;
+}
+
+.dark .bg-emerald-50,
+.dark .bg-emerald-100 {
+  background-color: rgba(16, 185, 129, 0.16);
+}
+
+.dark .text-amber-900,
+.dark .text-amber-800,
+.dark .text-amber-700 {
+  color: #fcd34d;
+}
+
+.dark .bg-amber-50,
+.dark .bg-amber-100 {
+  background-color: rgba(245, 158, 11, 0.16);
+}
+
+.dark .bg-sky-50,
+.dark .bg-sky-100,
+.dark .bg-indigo-50,
+.dark .bg-indigo-100 {
+  background-color: rgba(56, 189, 248, 0.14);
+}
+
+.dark .text-sky-900,
+.dark .text-sky-800,
+.dark .text-sky-700,
+.dark .text-indigo-600,
+.dark .text-indigo-700 {
+  color: #7dd3fc;
+}
+
+.dark .text-red-600,
+.dark .text-red-700 {
+  color: #fca5a5;
+}
+
+.dark .placeholder\:text-slate-400::placeholder {
+  color: #64748b;
+}
+
+.dark .hover\:bg-slate-50:hover,
+.dark .hover\:bg-slate-100:hover,
+.dark .hover\:bg-white\/70:hover {
+  background-color: #1e293b;
+}
+
+.dark .hover\:text-slate-900:hover {
+  color: #f1f5f9;
+}
+
+.dark .bg-red-50,
+.dark .bg-red-100 {
+  background-color: rgba(239, 68, 68, 0.16);
+}
+
+.dark .text-red-800,
+.dark .text-red-900 {
+  color: #fca5a5;
+}
+
+.dark .border-red-200 {
+  border-color: #7f1d1d;
+}
+
 @media print {
   @page {
     margin: 0;
@@ -160,5 +292,57 @@
     width: 80mm;
     padding: 6mm 4mm;
     font-size: 11px;
+  }
+  .dark #thermal-receipt-print,
+  .dark #thermal-receipt-print * {
+    background-color: #ffffff !important;
+    color: #000000 !important;
+  }
+
+  #cashiergo-report-print,
+  #cashiergo-report-print * {
+    visibility: visible;
+  }
+  #cashiergo-report-print {
+    display: block !important;
+    position: fixed;
+    left: 0;
+    top: 0;
+    z-index: 9999;
+    width: 100%;
+    padding: 12mm;
+    background: #ffffff;
+    color: #000000;
+    border: none !important;
+    box-shadow: none !important;
+    font-size: 11px;
+    line-height: 1.35;
+  }
+  #cashiergo-report-print h1 {
+    font-size: 18px;
+    margin: 0 0 8px;
+  }
+  #cashiergo-report-print h2 {
+    font-size: 13px;
+    margin: 14px 0 6px;
+  }
+  #cashiergo-report-print p {
+    margin: 2px 0;
+  }
+  #cashiergo-report-print table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-bottom: 12px;
+  }
+  #cashiergo-report-print th,
+  #cashiergo-report-print td {
+    border: 1px solid #999999;
+    padding: 4px 6px;
+    text-align: left;
+  }
+  .dark #cashiergo-report-print,
+  .dark #cashiergo-report-print * {
+    background-color: #ffffff !important;
+    color: #000000 !important;
   }
 }

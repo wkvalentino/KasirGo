@@ -1,5 +1,6 @@
-import { RefreshCw, Store, User } from 'lucide-react';
-import { NavTab } from '../types/pos';
+import { LayoutDashboard, LogOut, Moon, RefreshCw, Settings, Store, Sun, User } from 'lucide-react';
+import { useState } from 'react';
+import { CashierRole, NavTab } from '../types/pos';
 import { PWAInstallButton } from './PWAInstallButton';
 
 interface TopNavProps {
@@ -10,8 +11,17 @@ interface TopNavProps {
   isSyncing: boolean;
   unsyncedCount: number;
   heldCount: number;
+  storeName: string;
+  cashierName: string;
+  cashierRole: CashierRole;
+  canManageMaster: boolean;
+  theme: 'light' | 'dark';
+  onToggleTheme: () => void;
   onToggleSimulatedOffline: () => void;
   onManualSync: () => void;
+  onLogout: () => void;
+  onOpenCashierSettings: () => void;
+  onChangePin: () => void;
 }
 
 export function TopNav({
@@ -22,10 +32,22 @@ export function TopNav({
   isSyncing,
   unsyncedCount,
   heldCount,
+  storeName,
+  cashierName,
+  cashierRole,
+  canManageMaster,
+  theme,
+  onToggleTheme,
   onToggleSimulatedOffline,
   onManualSync,
+  onLogout,
+  onOpenCashierSettings,
+  onChangePin,
 }: TopNavProps) {
+  const [showCashierMenu, setShowCashierMenu] = useState<boolean>(false);
+
   const tabs: { id: NavTab; label: string; shortLabel: string; badge?: number }[] = [
+    { id: 'dashboard', label: 'Dashboard', shortLabel: 'Dasbor' },
     { id: 'kasir', label: 'Kasir', shortLabel: 'Kasir' },
     { id: 'master', label: 'Master Barang', shortLabel: 'Barang' },
     {
@@ -35,6 +57,10 @@ export function TopNav({
       badge: heldCount + unsyncedCount > 0 ? heldCount + unsyncedCount : undefined,
     },
   ];
+
+  const visibleTabs = canManageMaster
+    ? tabs
+    : tabs.filter((tab) => tab.id !== 'master');
 
   const networkLabel = !isEffectivelyOnline
     ? `Offline · ${unsyncedCount} Antrean`
@@ -59,17 +85,17 @@ export function TopNav({
         <div className="flex items-center gap-3 md:gap-gutter-xl min-w-0">
           <button
             type="button"
-            onClick={() => onSelectTab('kasir')}
+            onClick={() => onSelectTab('dashboard')}
             className="flex items-center gap-2 min-w-0 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 rounded cursor-pointer"
           >
             <div className="w-8 h-8 rounded-md bg-gradient-to-br from-emerald-500 to-teal-600 text-white flex items-center justify-center shrink-0 shadow-xs">
               <Store className="w-[18px] h-[18px]" aria-hidden="true" />
             </div>
-            <span className="font-headline text-title-md text-slate-900 whitespace-nowrap hidden sm:inline truncate">
-              Toko Kelontong Berkah
+            <span className="font-headline text-title-md text-slate-900 whitespace-nowrap hidden sm:inline truncate max-w-[180px]">
+              {storeName}
             </span>
-            <span className="font-headline text-title-md text-slate-900 whitespace-nowrap sm:hidden truncate">
-              Toko Berkah
+            <span className="font-headline text-title-md text-slate-900 whitespace-nowrap sm:hidden truncate max-w-[96px]">
+              {storeName}
             </span>
           </button>
 
@@ -79,8 +105,9 @@ export function TopNav({
               aria-label="Menu POS"
               className="inline-flex items-center gap-1 bg-slate-100 p-1 rounded border border-slate-200"
             >
-              {tabs.map((tab) => {
+              {visibleTabs.map((tab) => {
                 const isActive = activeTab === tab.id;
+                const TabIcon = tab.id === 'dashboard' ? LayoutDashboard : null;
                 return (
                   <button
                     key={tab.id}
@@ -94,6 +121,7 @@ export function TopNav({
                         : 'text-slate-600 hover:text-slate-900 hover:bg-white/70'
                     }`}
                   >
+                    {TabIcon && <TabIcon className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />}
                     <span>{tab.label}</span>
                     {tab.badge !== undefined && (
                       <span
@@ -115,6 +143,20 @@ export function TopNav({
 
         {/* Right: PWA Install, Network Sync Status & Cashier Profile */}
         <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+          <button
+            type="button"
+            onClick={onToggleTheme}
+            aria-label={theme === 'dark' ? 'Aktifkan mode terang' : 'Aktifkan mode gelap'}
+            title={theme === 'dark' ? 'Mode terang' : 'Mode gelap'}
+            className="inline-flex items-center justify-center w-8 h-8 rounded border border-slate-200 bg-white text-slate-600 hover:text-emerald-700 hover:border-emerald-300 transition-colors cursor-pointer"
+          >
+            {theme === 'dark' ? (
+              <Sun className="w-4 h-4" aria-hidden="true" />
+            ) : (
+              <Moon className="w-4 h-4" aria-hidden="true" />
+            )}
+          </button>
+
           <PWAInstallButton />
 
           <div className="flex items-center gap-1">
@@ -155,14 +197,67 @@ export function TopNav({
             )}
           </div>
 
-          <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-sky-50 border border-sky-200 text-sky-900 shrink-0">
-            <User className="w-3.5 h-3.5 text-sky-600" aria-hidden="true" />
-            <span className="font-label text-label-sm md:text-label-md whitespace-nowrap hidden sm:inline">
-              Kasir: Budi
-            </span>
-            <span className="font-label text-label-sm whitespace-nowrap sm:hidden">
-              Budi
-            </span>
+          <div className="relative shrink-0">
+            <button
+              type="button"
+              onClick={() => setShowCashierMenu((prev) => !prev)}
+              aria-expanded={showCashierMenu}
+              aria-label="Menu akun kasir"
+              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-sky-50 border border-sky-200 text-sky-900 hover:bg-sky-100 transition-colors cursor-pointer"
+            >
+              <User className="w-3.5 h-3.5 text-sky-600" aria-hidden="true" />
+              <span className="font-label text-label-sm md:text-label-md whitespace-nowrap hidden sm:inline max-w-[140px] truncate">
+                Kasir: {cashierName}
+              </span>
+              <span className="font-label text-label-sm whitespace-nowrap sm:hidden max-w-[72px] truncate">
+                {cashierName}
+              </span>
+            </button>
+
+            {showCashierMenu && (
+              <div className="absolute right-0 mt-1.5 w-52 bg-white border border-slate-200 rounded-md shadow-lg z-40 p-1.5 flex flex-col gap-0.5">
+                <div className="px-2 py-1.5 border-b border-slate-100 mb-1">
+                  <p className="font-label text-label-md text-slate-800 truncate">{cashierName}</p>
+                  <p className="font-body text-body-sm text-slate-500 capitalize">
+                    {cashierRole === 'admin' ? 'Admin' : 'Kasir'}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    onChangePin();
+                    setShowCashierMenu(false);
+                  }}
+                  className="w-full text-left px-2 py-1.5 rounded hover:bg-slate-100 font-label text-label-md text-slate-700 cursor-pointer"
+                >
+                  Ubah PIN Saya
+                </button>
+                {cashierRole === 'admin' && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onOpenCashierSettings();
+                      setShowCashierMenu(false);
+                    }}
+                    className="w-full text-left px-2 py-1.5 rounded hover:bg-slate-100 font-label text-label-md text-slate-700 flex items-center gap-2 cursor-pointer"
+                  >
+                    <Settings className="w-4 h-4 text-slate-500" aria-hidden="true" />
+                    Kelola Kasir
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => {
+                    onLogout();
+                    setShowCashierMenu(false);
+                  }}
+                  className="w-full text-left px-2 py-1.5 rounded hover:bg-red-50 font-label text-label-md text-red-600 flex items-center gap-2 cursor-pointer"
+                >
+                  <LogOut className="w-4 h-4" aria-hidden="true" />
+                  Ganti Kasir / Keluar
+                </button>
+              </div>
+            )}
           </div>
         </div>
       </header>
@@ -172,9 +267,10 @@ export function TopNav({
         <div
           role="tablist"
           aria-label="Menu POS Mobile"
-          className="grid grid-cols-3 gap-1 bg-slate-100 p-1 rounded border border-slate-200"
+          className="grid gap-1 bg-slate-100 p-1 rounded border border-slate-200"
+          style={{ gridTemplateColumns: `repeat(${visibleTabs.length}, minmax(0, 1fr))` }}
         >
-          {tabs.map((tab) => {
+          {visibleTabs.map((tab) => {
             const isActive = activeTab === tab.id;
             return (
               <button
@@ -183,7 +279,7 @@ export function TopNav({
                 type="button"
                 aria-selected={isActive}
                 onClick={() => onSelectTab(tab.id)}
-                className={`inline-flex items-center justify-center gap-1 px-2 py-1.5 rounded-sm font-label text-label-sm transition-colors duration-100 whitespace-nowrap min-h-[36px] ${
+                className={`inline-flex items-center justify-center gap-0.5 px-1 py-1.5 rounded-sm font-label text-label-sm transition-colors duration-100 whitespace-nowrap min-h-[36px] ${
                   isActive
                     ? 'bg-emerald-600 text-white'
                     : 'text-slate-600 hover:text-slate-900'

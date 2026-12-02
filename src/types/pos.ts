@@ -5,11 +5,23 @@ export type Category =
   | 'Rokok'
   | 'Kebutuhan Rumah';
 
-export type NavTab = 'kasir' | 'master' | 'riwayat';
+export type NavTab = 'dashboard' | 'kasir' | 'master' | 'riwayat';
 
 export type PaymentMethod = 'tunai' | 'qris';
 
 export type SyncStatus = 'UNSYNCED' | 'SYNCED';
+
+export type CashierRole = 'admin' | 'kasir';
+
+export interface CashierRecord {
+  id: string;
+  name: string;
+  pin_hash: string;
+  role: CashierRole;
+  must_change_pin?: boolean;
+  created_at: string;
+  updated_at: string;
+}
 
 export interface ProductRecord {
   id: string;
@@ -18,6 +30,8 @@ export interface ProductRecord {
   base_unit: string;
   stock_in_base_unit: number;
   updated_at: string;
+  is_demo?: boolean;
+  is_dirty?: boolean;
 }
 
 export interface CatalogUnitRecord {
@@ -33,6 +47,8 @@ export interface CatalogUnitRecord {
   stock_in_base_unit: number;
   is_primary: boolean;
   updated_at: string;
+  is_demo?: boolean;
+  is_dirty?: boolean;
 }
 
 export interface ProductUnitInput {
@@ -82,6 +98,10 @@ export interface TransactionRecord {
   cash_received: number;
   change: number;
   status: SyncStatus;
+  is_demo?: boolean;
+  sync_attempts?: number;
+  last_attempt_at?: string;
+  last_sync_error?: string;
 }
 
 export interface SyncMetaRecord {

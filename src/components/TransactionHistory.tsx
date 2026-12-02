@@ -3,26 +3,34 @@ import {
   Clock,
   Download,
   FileJson,
+  FileSpreadsheet,
   Package,
   Play,
+  Printer,
   ReceiptText,
   RefreshCw,
   Search,
   ShoppingBag,
   Trash2,
   TrendingUp,
+  Upload,
 } from 'lucide-react';
-import { useMemo, useState } from 'react';
-import { formatDateTimeID, formatRp, formatTimeID, localDb } from '../db/localDb';
+import { ChangeEvent, useEffect, useMemo, useRef, useState } from 'react';
+import { CATEGORIES, formatDateTimeID, formatRp, formatTimeID, localDb } from '../db/localDb';
 import {
+  CashierRecord,
   CatalogUnitRecord,
+  Category,
   HeldCartRecord,
   PaymentMethod,
+  ProductRecord,
   TransactionRecord,
 } from '../types/pos';
 
 interface TransactionHistoryProps {
   isSyncing: boolean;
+  canManageData: boolean;
+  onNotify: (message: string, type?: 'success' | 'warning') => void;
   onInspectReceipt: (trx: TransactionRecord) => void;
   onResumeHeldCart: (heldId: string) => void;
   onDeleteHeldCart: (heldId: string) => void;
@@ -30,9 +38,34 @@ interface TransactionHistoryProps {
 }
 
 type SubTab = 'transaksi' | 'ditahan' | 'antrean';
+type DateFilter = 'semua' | 'hari-ini' | '7-hari' | '30-hari';
+
+function isWithinDateFilter(iso: string, filter: DateFilter): boolean {
+  if (filter === 'semua') return true;
+  const date = new Date(iso);
+  const now = new Date();
+  if (filter === 'hari-ini') return date.toDateString() === now.toDateString();
+  const days = filter === '7-hari' ? 7 : 30;
+  const diffDays = Math.floor((now.getTime() - date.getTime()) / 86_400_000);
+  return diffDays >= 0 && diffDays < days;
+}
+
+function escapeHtml(value: string): string {
+  return value
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+function syncStateLabel(trx: TransactionRecord): string {
+  return trx.last_sync_error ? 'GAGAL' : trx.status;
+}
 
 export function TransactionHistory({
   isSyncing,
+  canManageData,
+  onNotify,
   onInspectReceipt,
   onResumeHeldCart,
   onDeleteHeldCart,
@@ -53,16 +86,39 @@ export function TransactionHistory({
     [],
     [] as CatalogUnitRecord[]
   );
+  const cashiers = useLiveQuery(
+    () => localDb.cashiers.toArray(),
+    [],
+    [] as CashierRecord[]
+  );
 
   const [subTab, setSubTab] = useState<SubTab>('transaksi');
   const [query, setQuery] = useState<string>('');
   const [methodFilter, setMethodFilter] = useState<'semua' | PaymentMethod>('semua');
+  const [dateFilter, setDateFilter] = useState<DateFilter>('semua');
+  const [cashierFilter, setCashierFilter] = useState<string>('semua');
+  const [categoryFilter, setCategoryFilter] = useState<'semua' | Category>('semua');
+  const [showPrintReport, setShowPrintReport] = useState<boolean>(false);
+  const importInputRef = useRef<HTMLInputElement>(null);
 
   const unitById = useMemo(() => {
     const map = new Map<string, CatalogUnitRecord>();
     for (const r of catalogRows) map.set(r.unit_id, r);
     return map;
   }, [catalogRows]);
+
+  const cashierNames = useMemo(() => {
+    const names = new Set<string>();
+    for (const cashier of cashiers) names.add(cashier.name);
+    for (const trx of transactions) names.add(trx.cashier);
+    return Array.from(names).filter(Boolean).sort((a, b) => a.localeCompare(b, 'id-ID'));
+  }, [cashiers, transactions]);
+
+  useEffect(() => {
+    const handleAfterPrint = () => setShowPrintReport(false);
+    window.addEventListener('afterprint', handleAfterPrint);
+    return () => window.removeEventListener('afterprint', handleAfterPrint);
+  }, []);
 
   const totalOmzet = transactions.reduce((sum, t) => sum + t.total, 0);
   const totalTunai = transactions
@@ -83,9 +139,52 @@ export function TransactionHistory({
     const matchQuery =
       !q ||
       t.receipt_number.toLowerCase().includes(q) ||
+      t.cashier.toLowerCase().includes(q) ||
       t.items.some((i) => i.name.toLowerCase().includes(q));
-    return matchMethod && matchQuery;
+    const matchDate = isWithinDateFilter(t.created_at, dateFilter);
+    const matchCashier = cashierFilter === 'semua' || t.cashier === cashierFilter;
+    const matchCategory =
+      categoryFilter === 'semua' ||
+      t.items.some((i) => unitById.get(i.unit_id)?.category === categoryFilter);
+    return matchMethod && matchQuery && matchDate && matchCashier && matchCategory;
   });
+
+  const filteredOmzet = filteredTransactions.reduce((sum, trx) => sum + trx.total, 0);
+  const topProducts = useMemo(() => {
+    const aggregate = new Map<string, { name: string; qty: number; revenue: number }>();
+    for (const trx of filteredTransactions) {
+      for (const item of trx.items) {
+        const current = aggregate.get(item.name) || {
+          name: item.name,
+          qty: 0,
+          revenue: 0,
+        };
+        current.qty += item.qty;
+        current.revenue += item.line_total;
+        aggregate.set(item.name, current);
+      }
+    }
+    return Array.from(aggregate.values())
+      .sort((a, b) => b.revenue - a.revenue)
+      .slice(0, 5);
+  }, [filteredTransactions]);
+
+  const hourlySales = useMemo(() => {
+    const buckets = Array.from({ length: 24 }, (_, hour) => ({
+      hour,
+      total: 0,
+      count: 0,
+    }));
+    for (const trx of filteredTransactions) {
+      const hour = new Date(trx.created_at).getHours();
+      buckets[hour].total += trx.total;
+      buckets[hour].count += 1;
+    }
+    return buckets
+      .filter((bucket) => bucket.count > 0)
+      .sort((a, b) => b.total - a.total)
+      .slice(0, 6);
+  }, [filteredTransactions]);
 
   const handleExportCsv = () => {
     const headers = [
@@ -99,7 +198,7 @@ export function TransactionHistory({
       'Total',
       'Status Sync',
     ];
-    const rows = transactions.map((t) => [
+    const rows = filteredTransactions.map((t) => [
       t.receipt_number,
       t.idempotency_key,
       formatDateTimeID(t.created_at),
@@ -117,9 +216,10 @@ export function TransactionHistory({
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
-    link.download = `backup-transaksi-berkah-${new Date().toISOString().slice(0, 10)}.csv`;
+    link.download = `laporan-kasirgo-${new Date().toISOString().slice(0, 10)}.csv`;
     link.click();
     URL.revokeObjectURL(url);
+    onNotify(`Laporan CSV diekspor (${filteredTransactions.length} transaksi).`);
   };
 
   const handleExportJson = () => {
@@ -138,6 +238,113 @@ export function TransactionHistory({
     link.download = `backup-pos-berkah-${new Date().toISOString().slice(0, 10)}.json`;
     link.click();
     URL.revokeObjectURL(url);
+  };
+
+  const handleExportExcel = () => {
+    const headers = ['No Struk', 'Waktu', 'Kasir', 'Metode', 'Subtotal', 'Diskon', 'Total', 'Status'];
+    const body = filteredTransactions.map((trx) => [
+      trx.receipt_number,
+      formatDateTimeID(trx.created_at),
+      trx.cashier,
+      trx.payment_method.toUpperCase(),
+      formatRp(trx.subtotal),
+      formatRp(trx.discount),
+      formatRp(trx.total),
+      syncStateLabel(trx),
+    ]);
+    const tableRows = [headers, ...body]
+      .map(
+        (row) =>
+          `<tr>${row.map((cell) => `<td>${escapeHtml(String(cell))}</td>`).join('')}</tr>`
+      )
+      .join('');
+    const html = `<!doctype html><html><head><meta charset="UTF-8" /></head><body><table border="1">${tableRows}</table></body></html>`;
+    const blob = new Blob(['\ufeff', html], { type: 'application/vnd.ms-excel;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `laporan-kasirgo-${new Date().toISOString().slice(0, 10)}.xls`;
+    link.click();
+    URL.revokeObjectURL(url);
+    onNotify(`Laporan Excel diekspor (${filteredTransactions.length} transaksi).`);
+  };
+
+  const handleImportJson = async (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (!file) return;
+    if (!canManageData) {
+      onNotify('Hanya admin yang bisa memulihkan backup.', 'warning');
+      return;
+    }
+    if (
+      !window.confirm(
+        'Timpa seluruh transaksi dan katalog lokal dengan isi file backup ini? Tindakan ini tidak bisa diurungkan.'
+      )
+    ) {
+      return;
+    }
+
+    try {
+      const parsed = JSON.parse(await file.text()) as {
+        transactions?: unknown;
+        catalog?: unknown;
+      };
+      const importedTransactions = Array.isArray(parsed.transactions)
+        ? (parsed.transactions as TransactionRecord[])
+        : [];
+      const importedCatalog = Array.isArray(parsed.catalog)
+        ? (parsed.catalog as CatalogUnitRecord[])
+        : [];
+
+      if (importedTransactions.length === 0 && importedCatalog.length === 0) {
+        throw new Error('File tidak berisi data transaksi atau katalog yang dikenali.');
+      }
+
+      const products = new Map<string, ProductRecord>();
+      for (const unit of importedCatalog) {
+        if (!unit?.product_id) continue;
+        products.set(unit.product_id, {
+          id: unit.product_id,
+          name: unit.product_name || 'Produk',
+          category: unit.category || 'Sembako',
+          base_unit: unit.base_unit || 'pcs',
+          stock_in_base_unit: Number(unit.stock_in_base_unit) || 0,
+          updated_at: unit.updated_at || new Date().toISOString(),
+          is_demo: unit.is_demo,
+          is_dirty: true,
+        });
+      }
+
+      await localDb.transaction(
+        'rw',
+        [localDb.transactions, localDb.catalog, localDb.products],
+        async () => {
+          await localDb.transactions.clear();
+          await localDb.catalog.clear();
+          await localDb.products.clear();
+          if (importedTransactions.length > 0) {
+            await localDb.transactions.bulkPut(importedTransactions);
+          }
+          if (importedCatalog.length > 0) await localDb.catalog.bulkPut(importedCatalog);
+          if (products.size > 0) await localDb.products.bulkPut(Array.from(products.values()));
+        }
+      );
+
+      onNotify(
+        `Backup dipulihkan: ${importedTransactions.length} transaksi, ${importedCatalog.length} satuan barang.`
+      );
+    } catch (error) {
+      onNotify(
+        error instanceof Error ? `Gagal memulihkan backup: ${error.message}` : 'File backup rusak.',
+        'warning'
+      );
+    }
+  };
+
+  const handlePrintReport = () => {
+    setShowPrintReport(true);
+    window.setTimeout(() => window.print(), 50);
   };
 
   return (
@@ -175,12 +382,48 @@ export function TransactionHistory({
 
           <button
             type="button"
+            onClick={handleExportExcel}
+            className="inline-flex items-center justify-center gap-1.5 bg-white hover:bg-slate-50 text-slate-800 border border-slate-200 px-3 py-2 rounded font-label text-label-md transition-colors duration-100 whitespace-nowrap cursor-pointer min-h-[40px]"
+          >
+            <FileSpreadsheet className="w-4 h-4 text-emerald-600" aria-hidden="true" />
+            <span>Excel</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={handlePrintReport}
+            className="inline-flex items-center justify-center gap-1.5 bg-white hover:bg-slate-50 text-slate-800 border border-slate-200 px-3 py-2 rounded font-label text-label-md transition-colors duration-100 whitespace-nowrap cursor-pointer min-h-[40px]"
+          >
+            <Printer className="w-4 h-4 text-indigo-600" aria-hidden="true" />
+            <span>Cetak Laporan</span>
+          </button>
+
+          <button
+            type="button"
             onClick={handleExportJson}
             className="inline-flex items-center justify-center gap-1.5 bg-white hover:bg-slate-50 text-slate-800 border border-slate-200 px-3 py-2 rounded font-label text-label-md transition-colors duration-100 whitespace-nowrap cursor-pointer min-h-[40px]"
           >
             <FileJson className="w-4 h-4 text-sky-600" aria-hidden="true" />
-            <span>Export JSON</span>
+            <span>Backup JSON</span>
           </button>
+
+          {canManageData && (
+            <button
+              type="button"
+              onClick={() => importInputRef.current?.click()}
+              className="inline-flex items-center justify-center gap-1.5 bg-white hover:bg-slate-50 text-slate-800 border border-slate-200 px-3 py-2 rounded font-label text-label-md transition-colors duration-100 whitespace-nowrap cursor-pointer min-h-[40px]"
+            >
+              <Upload className="w-4 h-4 text-amber-600" aria-hidden="true" />
+              <span>Pulihkan</span>
+            </button>
+          )}
+          <input
+            ref={importInputRef}
+            type="file"
+            accept="application/json,.json"
+            className="hidden"
+            onChange={(event) => void handleImportJson(event)}
+          />
         </div>
       </div>
 
@@ -329,6 +572,106 @@ export function TransactionHistory({
             </div>
           </div>
 
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+            <label className="flex flex-col gap-1">
+              <span className="font-label text-label-sm text-slate-500">Periode</span>
+              <select
+                value={dateFilter}
+                onChange={(e) => setDateFilter(e.target.value as DateFilter)}
+                className="rounded border border-slate-200 bg-white px-2.5 py-2 font-label text-label-md text-slate-800 focus:border-emerald-600 focus:outline-none cursor-pointer"
+              >
+                <option value="semua">Semua waktu</option>
+                <option value="hari-ini">Hari ini</option>
+                <option value="7-hari">7 hari terakhir</option>
+                <option value="30-hari">30 hari terakhir</option>
+              </select>
+            </label>
+            <label className="flex flex-col gap-1">
+              <span className="font-label text-label-sm text-slate-500">Kasir</span>
+              <select
+                value={cashierFilter}
+                onChange={(e) => setCashierFilter(e.target.value)}
+                className="rounded border border-slate-200 bg-white px-2.5 py-2 font-label text-label-md text-slate-800 focus:border-emerald-600 focus:outline-none cursor-pointer"
+              >
+                <option value="semua">Semua kasir</option>
+                {cashierNames.map((name) => (
+                  <option key={name} value={name}>
+                    {name}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="flex flex-col gap-1">
+              <span className="font-label text-label-sm text-slate-500">Kategori</span>
+              <select
+                value={categoryFilter}
+                onChange={(e) => setCategoryFilter(e.target.value as 'semua' | Category)}
+                className="rounded border border-slate-200 bg-white px-2.5 py-2 font-label text-label-md text-slate-800 focus:border-emerald-600 focus:outline-none cursor-pointer"
+              >
+                <option value="semua">Semua kategori</option>
+                {CATEGORIES.map((category) => (
+                  <option key={category} value={category}>
+                    {category}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-3">
+            <div className="bg-emerald-50 border border-emerald-200 rounded-md p-3 flex flex-col gap-1">
+              <span className="font-label text-label-md text-emerald-800">Omzet Sesuai Filter</span>
+              <span className="font-headline text-headline-md text-emerald-900 tabular-nums truncate">
+                {formatRp(filteredOmzet)}
+              </span>
+              <span className="font-body text-body-sm text-emerald-700 tabular-nums">
+                {filteredTransactions.length} transaksi · {topProducts.length} produk terlaris
+              </span>
+            </div>
+
+            <div className="bg-white border border-slate-200 rounded-md p-3 flex flex-col gap-2">
+              <span className="font-label text-label-md text-slate-600">Produk Terlaris</span>
+              {topProducts.length === 0 ? (
+                <span className="font-body text-body-sm text-slate-500">Belum ada data.</span>
+              ) : (
+                <ol className="flex flex-col gap-1">
+                  {topProducts.map((product, index) => (
+                    <li
+                      key={`${product.name}-${index}`}
+                      className="flex items-center justify-between gap-2 font-body text-body-sm text-slate-700"
+                    >
+                      <span className="truncate">
+                        {index + 1}. {product.name}
+                      </span>
+                      <span className="font-label text-label-sm text-emerald-700 tabular-nums shrink-0">
+                        {formatRp(product.revenue)}
+                      </span>
+                    </li>
+                  ))}
+                </ol>
+              )}
+            </div>
+
+            <div className="bg-white border border-slate-200 rounded-md p-3 flex flex-col gap-2">
+              <span className="font-label text-label-md text-slate-600">Jam Penjualan Tertinggi</span>
+              {hourlySales.length === 0 ? (
+                <span className="font-body text-body-sm text-slate-500">Belum ada data.</span>
+              ) : (
+                <div className="flex flex-wrap gap-1.5">
+                  {hourlySales.map((hour) => (
+                    <span
+                      key={hour.hour}
+                      className="px-2 py-1 rounded bg-indigo-50 border border-indigo-200 font-label text-label-sm text-indigo-700 tabular-nums"
+                      title={`${hour.count} transaksi`}
+                    >
+                      {String(hour.hour).padStart(2, '0')}:00 · {formatRp(hour.total)}
+                    </span>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+
           {/* Mobile Transaction Cards (< md) */}
           <div className="flex flex-col gap-2.5 md:hidden">
             {filteredTransactions.length === 0 ? (
@@ -357,18 +700,25 @@ export function TransactionHistory({
                     </div>
                     <span
                       className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full font-label text-label-sm shrink-0 ${
-                        t.status === 'SYNCED'
-                          ? 'bg-emerald-100 text-emerald-800'
-                          : 'bg-amber-100 text-amber-800'
+                        t.last_sync_error
+                          ? 'bg-red-100 text-red-800'
+                          : t.status === 'SYNCED'
+                            ? 'bg-emerald-100 text-emerald-800'
+                            : 'bg-amber-100 text-amber-800'
                       }`}
+                      title={t.last_sync_error || undefined}
                     >
                       <span
                         className={`w-1.5 h-1.5 rounded-full ${
-                          t.status === 'SYNCED' ? 'bg-emerald-600' : 'bg-amber-600'
+                          t.last_sync_error
+                            ? 'bg-red-600'
+                            : t.status === 'SYNCED'
+                              ? 'bg-emerald-600'
+                              : 'bg-amber-600'
                         }`}
                         aria-hidden="true"
                       />
-                      {t.status}
+                      {syncStateLabel(t)}
                     </span>
                   </div>
 
@@ -467,16 +817,25 @@ export function TransactionHistory({
                         <td className="px-4 py-3 whitespace-nowrap">
                           <span
                             className={`inline-flex items-center gap-1.5 font-label text-label-sm ${
-                              t.status === 'SYNCED' ? 'text-emerald-700' : 'text-amber-700'
+                              t.last_sync_error
+                                ? 'text-red-700'
+                                : t.status === 'SYNCED'
+                                  ? 'text-emerald-700'
+                                  : 'text-amber-700'
                             }`}
+                            title={t.last_sync_error || undefined}
                           >
                             <span
                               className={`w-2 h-2 rounded-full ${
-                                t.status === 'SYNCED' ? 'bg-emerald-600' : 'bg-amber-600'
+                                t.last_sync_error
+                                  ? 'bg-red-600'
+                                  : t.status === 'SYNCED'
+                                    ? 'bg-emerald-600'
+                                    : 'bg-amber-600'
                               }`}
                               aria-hidden="true"
                             />
-                            <span>{t.status}</span>
+                            <span>{syncStateLabel(t)}</span>
                           </span>
                         </td>
                         <td className="px-4 py-3 text-right whitespace-nowrap">
@@ -598,10 +957,22 @@ export function TransactionHistory({
                   </span>
                   <span className="font-body text-body-sm text-slate-500">
                     {formatDateTimeID(t.created_at)} · {t.items.length} baris barang
+                    {t.sync_attempts ? ` · ${t.sync_attempts} percobaan sync` : ''}
                   </span>
+                  {t.last_sync_error && (
+                    <span className="font-body text-body-sm text-red-600 truncate" title={t.last_sync_error}>
+                      Gagal: {t.last_sync_error}
+                    </span>
+                  )}
                 </div>
                 <div className="flex items-center gap-3">
-                  <span className="font-label text-label-sm text-amber-700">UNSYNCED</span>
+                  <span
+                    className={`font-label text-label-sm ${
+                      t.last_sync_error ? 'text-red-700' : 'text-amber-700'
+                    }`}
+                  >
+                    {syncStateLabel(t)}
+                  </span>
                   <span className="font-headline text-title-md text-slate-900 tabular-nums">
                     {formatRp(t.total)}
                   </span>
@@ -610,6 +981,65 @@ export function TransactionHistory({
             ))
           )}
         </div>
+      )}
+
+      {showPrintReport && (
+        <section id="cashiergo-report-print" className="hidden">
+          <h1>Laporan Penjualan KasirGo</h1>
+          <p>Dicetak: {formatDateTimeID(new Date().toISOString())}</p>
+          <p>
+            Filter: {dateFilter} · {cashierFilter} · {categoryFilter} · {methodFilter}
+          </p>
+          <p>
+            <strong>Total omzet sesuai filter: {formatRp(filteredOmzet)}</strong>
+          </p>
+
+          <h2>Produk Terlaris</h2>
+          <table>
+            <thead>
+              <tr>
+                <th>Produk</th>
+                <th>Qty</th>
+                <th>Omzet</th>
+              </tr>
+            </thead>
+            <tbody>
+              {topProducts.map((product) => (
+                <tr key={product.name}>
+                  <td>{product.name}</td>
+                  <td>{product.qty}</td>
+                  <td>{formatRp(product.revenue)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+
+          <h2>Transaksi</h2>
+          <table>
+            <thead>
+              <tr>
+                <th>No Struk</th>
+                <th>Waktu</th>
+                <th>Kasir</th>
+                <th>Metode</th>
+                <th>Total</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              {filteredTransactions.map((trx) => (
+                <tr key={trx.id}>
+                  <td>{trx.receipt_number}</td>
+                  <td>{formatDateTimeID(trx.created_at)}</td>
+                  <td>{trx.cashier}</td>
+                  <td>{trx.payment_method.toUpperCase()}</td>
+                  <td>{formatRp(trx.total)}</td>
+                  <td>{syncStateLabel(trx)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </section>
       )}
     </main>
   );

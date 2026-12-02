@@ -8,7 +8,10 @@
     "build": "vite build",
     "preview": "vite preview",
     "clean": "rm -rf dist server.js",
-    "lint": "tsc --noEmit"
+    "lint": "tsc --noEmit",
+    "supabase:setup": "echo 'Open http://localhost:3000/?setup=supabase to run setup wizard'",
+    "supabase:migrate": "echo 'Run supabase_migration.sql in Supabase SQL Editor'",
+    "supabase:test": "node -e \"import('dotenv/config'); import('./src/services/supabaseSetup.js').then(m => m.default.testSync().then(console.log)).catch(console.error)\""
   },
   "dependencies": {
     "@google/genai": "^2.4.0",

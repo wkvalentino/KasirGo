@@ -30,6 +30,7 @@ import { QrisQrGraphic } from './QrisBadge';
 interface CashierViewProps {
   cart: CartItem[];
   discount: number;
+  storeName: string;
   isEffectivelyOnline: boolean;
   isModalOpen: boolean;
   focusSearchSignal: number;
@@ -49,6 +50,7 @@ interface CashierViewProps {
 export function CashierView({
   cart,
   discount,
+  storeName,
   isEffectivelyOnline,
   isModalOpen,
   focusSearchSignal,
@@ -194,12 +196,45 @@ export function CashierView({
   const total = Math.max(0, subtotal - safeDiscount);
   const diff = cashReceived - total;
 
+  const cartBaseUsedByProduct = useMemo(() => {
+    const usage = new Map<string, number>();
+    for (const item of cart) {
+      const unit = unitById.get(item.unit_id);
+      if (!unit) continue;
+      usage.set(
+        unit.product_id,
+        (usage.get(unit.product_id) || 0) + item.qty * unit.conversion_rate
+      );
+    }
+    return usage;
+  }, [cart, unitById]);
+
+  const remainingForUnit = useCallback(
+    (unit: CatalogUnitRecord) => {
+      const used = cartBaseUsedByProduct.get(unit.product_id) || 0;
+      return Math.max(0, unit.stock_in_base_unit - used);
+    },
+    [cartBaseUsedByProduct]
+  );
+
+  const canAddUnit = useCallback(
+    (unit: CatalogUnitRecord) => remainingForUnit(unit) >= unit.conversion_rate,
+    [remainingForUnit]
+  );
+
   const processScannedBarcode = useCallback(
     (rawBarcode: string): boolean => {
       const code = rawBarcode.trim();
       if (!code) return false;
       const matched = unitByBarcode.get(code);
       if (matched) {
+        if (!canAddUnit(matched)) {
+          setScanFeedback(
+            `Stok ${matched.product_name} tidak cukup untuk 1 ${matched.unit_name}.`
+          );
+          window.setTimeout(() => setScanFeedback(null), 3000);
+          return false;
+        }
         onAddToCart(matched.product_id, matched.unit_id);
         setSearchQuery('');
         setScanFeedback(null);
@@ -209,7 +244,7 @@ export function CashierView({
       window.setTimeout(() => setScanFeedback(null), 3000);
       return false;
     },
-    [onAddToCart, unitByBarcode]
+    [canAddUnit, onAddToCart, unitByBarcode]
   );
 
   const handleSearchKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
@@ -218,6 +253,11 @@ export function CashierView({
       const matched = processScannedBarcode(searchQuery);
       if (!matched && filteredProducts.length === 1) {
         const single = filteredProducts[0];
+        if (!canAddUnit(single)) {
+          setScanFeedback(`Stok ${single.product_name} tidak cukup untuk 1 ${single.unit_name}.`);
+          window.setTimeout(() => setScanFeedback(null), 3000);
+          return;
+        }
         onAddToCart(single.product_id, single.unit_id);
         setSearchQuery('');
         setScanFeedback(null);
@@ -254,6 +294,13 @@ export function CashierView({
       setIsMobileSheetOpen(false);
       setCashReceived(0);
       setSelectedDenom('custom');
+    }
+  };
+
+  const handleResetClick = () => {
+    if (cart.length === 0) return;
+    if (window.confirm('Kosongkan keranjang sekarang?')) {
+      onResetCart();
     }
   };
 
@@ -507,6 +554,11 @@ export function CashierView({
       if (!currentUnit) return null;
       const rowTotal = currentUnit.price * item.qty;
       const catStyle = CATEGORY_STYLES[currentUnit.category];
+      const otherBaseUsedForProduct =
+        (cartBaseUsedByProduct.get(item.product_id) || 0) -
+        item.qty * currentUnit.conversion_rate;
+      const availableForThisRow = currentUnit.stock_in_base_unit - otherBaseUsedForProduct;
+      const canIncrease = availableForThisRow >= currentUnit.conversion_rate;
 
       return (
         <div
@@ -536,11 +588,17 @@ export function CashierView({
                 aria-label={`Satuan ${currentUnit.product_name}`}
                 className="rounded-full border border-slate-200 bg-slate-50 py-0.5 pl-2.5 pr-6 font-label text-label-sm text-slate-800 focus:border-emerald-600 focus:outline-none cursor-pointer"
               >
-                {productUnits.map((u) => (
-                  <option key={u.unit_id} value={u.unit_id}>
-                    {u.unit_name}
-                  </option>
-                ))}
+                {productUnits.map((u) => {
+                  const fits =
+                    otherBaseUsedForProduct + item.qty * u.conversion_rate <=
+                    u.stock_in_base_unit;
+                  return (
+                    <option key={u.unit_id} value={u.unit_id} disabled={!fits}>
+                      {u.unit_name}
+                      {fits ? '' : ' (stok kurang)'}
+                    </option>
+                  );
+                })}
               </select>
               <span className="font-body text-body-sm text-slate-500 tabular-nums whitespace-nowrap">
                 @ {formatRp(currentUnit.price)}
@@ -562,8 +620,14 @@ export function CashierView({
               <button
                 type="button"
                 onClick={() => onUpdateCartQty(idx, 1)}
+                disabled={!canIncrease}
                 aria-label="Tambah jumlah"
-                className={`${isMobile ? 'w-9 h-9' : 'w-7 h-7'} flex items-center justify-center text-slate-600 hover:bg-slate-100 rounded-r transition-colors cursor-pointer`}
+                title={canIncrease ? undefined : 'Stok tidak mencukupi'}
+                className={`${isMobile ? 'w-9 h-9' : 'w-7 h-7'} flex items-center justify-center rounded-r transition-colors ${
+                  canIncrease
+                    ? 'text-slate-600 hover:bg-slate-100 cursor-pointer'
+                    : 'text-slate-300 cursor-not-allowed'
+                }`}
               >
                 <Plus className="w-4 h-4" aria-hidden="true" />
               </button>
@@ -585,7 +649,7 @@ export function CashierView({
         <div className="rounded-md border border-emerald-200 bg-gradient-to-r from-emerald-600 via-teal-600 to-sky-600 text-white overflow-hidden flex items-center justify-between gap-3 p-3 sm:px-4 sm:py-2.5">
           <div className="flex flex-col gap-0.5 min-w-0">
             <span className="font-headline text-title-md sm:text-headline-md leading-tight truncate">
-              Kasir Cepat · Toko Kelontong Berkah
+              Kasir Cepat · {storeName}
             </span>
             <span className="font-body text-body-sm text-emerald-50 truncate">
               {primaryUnits.length} SKU aktif siap jual · Scan USB/Kamera laptop &amp; HP
@@ -710,6 +774,7 @@ export function CashierView({
             {/* Desktop Grid with Category Illustrations & Tactile Hover Interactions */}
             <div className="hidden lg:grid grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-3 items-stretch">
               {filteredProducts.map((p) => {
+                const canAdd = canAddUnit(p);
                 const isOutOfStock = p.stock_in_base_unit <= 0;
                 const isLowStock = p.stock_in_base_unit > 0 && p.stock_in_base_unit <= 20;
                 const catStyle = CATEGORY_STYLES[p.category];
@@ -717,8 +782,16 @@ export function CashierView({
                   <button
                     key={p.unit_id}
                     type="button"
-                    onClick={() => onAddToCart(p.product_id, p.unit_id)}
-                    className={`group text-left flex flex-col justify-between bg-white border border-slate-200 ${catStyle.cardHover} rounded-md overflow-hidden cursor-pointer transition-all duration-200 hover:-translate-y-1 hover:shadow-md active:translate-y-0 active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 h-full`}
+                    disabled={!canAdd}
+                    onClick={() => {
+                      if (canAdd) onAddToCart(p.product_id, p.unit_id);
+                    }}
+                    title={canAdd ? undefined : 'Stok tidak mencukupi'}
+                    className={`group text-left flex flex-col justify-between bg-white border border-slate-200 rounded-md overflow-hidden transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 h-full ${
+                      canAdd
+                        ? `${catStyle.cardHover} cursor-pointer hover:-translate-y-1 hover:shadow-md active:translate-y-0 active:scale-[0.99]`
+                        : 'opacity-60 cursor-not-allowed'
+                    }`}
                   >
                     <div className={`h-1.5 w-full ${catStyle.accentBar} transition-all duration-200 group-hover:h-2`} />
                     <div className="p-3 flex flex-col justify-between flex-1 w-full gap-2.5">
@@ -737,7 +810,11 @@ export function CashierView({
                                 : 'bg-slate-100 text-slate-700'
                           }`}
                         >
-                          {p.stock_in_base_unit} {p.base_unit}
+                          {isOutOfStock
+                            ? 'Habis'
+                            : canAdd
+                              ? `${p.stock_in_base_unit} ${p.base_unit}`
+                              : `Sisa ${remainingForUnit(p)} ${p.base_unit}`}
                         </span>
                       </div>
 
@@ -781,13 +858,23 @@ export function CashierView({
             {/* Mobile List with Category Illustrations & Tactile Hover/Active Interactions */}
             <div className="flex flex-col gap-2 lg:hidden">
               {filteredProducts.map((p) => {
+                const canAdd = canAddUnit(p);
+                const isOutOfStock = p.stock_in_base_unit <= 0;
                 const catStyle = CATEGORY_STYLES[p.category];
                 return (
                   <button
                     key={p.unit_id}
                     type="button"
-                    onClick={() => onAddToCart(p.product_id, p.unit_id)}
-                    className={`group w-full text-left flex items-center justify-between gap-3 bg-white border border-slate-200 ${catStyle.cardHover} rounded-md p-3 cursor-pointer transition-all duration-150 hover:-translate-y-0.5 hover:shadow-sm active:scale-[0.99]`}
+                    disabled={!canAdd}
+                    onClick={() => {
+                      if (canAdd) onAddToCart(p.product_id, p.unit_id);
+                    }}
+                    title={canAdd ? undefined : 'Stok tidak mencukupi'}
+                    className={`group w-full text-left flex items-center justify-between gap-3 bg-white border border-slate-200 rounded-md p-3 transition-all duration-150 ${
+                      canAdd
+                        ? `${catStyle.cardHover} cursor-pointer hover:-translate-y-0.5 hover:shadow-sm active:scale-[0.99]`
+                        : 'opacity-60 cursor-not-allowed'
+                    }`}
                   >
                     <div className="flex items-center gap-3 min-w-0 flex-1">
                       <div
@@ -807,8 +894,20 @@ export function CashierView({
                           >
                             {p.category} · {p.unit_name}
                           </span>
-                          <span className="font-label text-label-sm text-slate-500 tabular-nums whitespace-nowrap">
-                            Stok: {p.stock_in_base_unit} {p.base_unit}
+                          <span
+                            className={`font-label text-label-sm tabular-nums whitespace-nowrap ${
+                              isOutOfStock
+                                ? 'text-red-600'
+                                : canAdd
+                                  ? 'text-slate-500'
+                                  : 'text-amber-700'
+                            }`}
+                          >
+                            {isOutOfStock
+                              ? 'Stok habis'
+                              : canAdd
+                                ? `Stok: ${p.stock_in_base_unit} ${p.base_unit}`
+                                : `Sisa: ${remainingForUnit(p)} ${p.base_unit}`}
                           </span>
                         </div>
                         <h3 className="font-title text-title-md text-slate-900 truncate group-hover:text-emerald-800 transition-colors">
@@ -898,7 +997,7 @@ export function CashierView({
             </button>
             <button
               type="button"
-              onClick={onResetCart}
+              onClick={handleResetClick}
               aria-label="Reset keranjang"
               title="Reset keranjang"
               className="inline-flex items-center justify-center w-8 h-8 rounded bg-white hover:bg-red-50 hover:text-red-600 text-slate-600 border border-slate-200 transition-colors cursor-pointer"
@@ -975,7 +1074,7 @@ export function CashierView({
                 </button>
                 <button
                   type="button"
-                  onClick={onResetCart}
+                  onClick={handleResetClick}
                   title="Reset keranjang"
                   aria-label="Reset keranjang"
                   className="w-9 h-9 rounded border border-slate-200 flex items-center justify-center text-slate-600 hover:text-red-600 cursor-pointer"
