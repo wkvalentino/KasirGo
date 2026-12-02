@@ -39,12 +39,12 @@ function stripQtySuffix(label: string): string {
 
 export function CatalogManager({ onNotify, onProductDeleted }: CatalogManagerProps) {
   const products = useLiveQuery(
-    () => localDb.products.orderBy('name').toArray(),
+    () => localDb.products.filter((p) => p.is_deleted !== true).sortBy('name'),
     [],
     [] as ProductRecord[]
   );
   const catalogRows = useLiveQuery(
-    () => localDb.catalog.toArray(),
+    () => localDb.catalog.filter((r) => r.is_deleted !== true).toArray(),
     [],
     [] as CatalogUnitRecord[]
   );

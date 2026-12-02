@@ -608,10 +608,34 @@ export async function saveProductWithUnits(input: {
 }
 
 export async function deleteProductById(productId: string): Promise<void> {
-  await localDb.transaction('rw', [localDb.products, localDb.catalog], async () => {
-    await localDb.products.delete(productId);
-    await localDb.catalog.where('product_id').equals(productId).delete();
-  });
+  const now = new Date().toISOString();
+  await localDb.transaction(
+    'rw',
+    [localDb.products, localDb.catalog, localDb.heldCarts],
+    async () => {
+      await localDb.products.update(productId, {
+        is_deleted: true,
+        is_dirty: true,
+        updated_at: now,
+      });
+      await localDb.catalog
+        .where('product_id')
+        .equals(productId)
+        .modify({ is_deleted: true, is_dirty: true, updated_at: now });
+
+      // Remove deleted product from held carts to avoid orphan references.
+      const heldCarts = await localDb.heldCarts.toArray();
+      for (const held of heldCarts) {
+        const nextItems = held.items.filter((item) => item.product_id !== productId);
+        if (nextItems.length === held.items.length) continue;
+        if (nextItems.length === 0) {
+          await localDb.heldCarts.delete(held.id);
+        } else {
+          await localDb.heldCarts.put({ ...held, items: nextItems });
+        }
+      }
+    }
+  );
 }
 
 export async function recordOfflineCheckout(params: {

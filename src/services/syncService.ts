@@ -132,6 +132,15 @@ export const syncService = {
         last_attempt_at: new Date().toISOString(),
       });
 
+      const items = trx.items.map((item) => ({
+        product_id: item.product_id,
+        unit_id: item.unit_id,
+        qty: item.qty,
+        conversion_rate: item.conversion_rate,
+        price: item.price,
+        line_total: item.line_total,
+      }));
+
       const payload = {
         idempotency_key: trx.idempotency_key,
         receipt_number: trx.receipt_number,
@@ -143,17 +152,18 @@ export const syncService = {
         total: trx.total,
         cash_received: trx.cash_received,
         change: trx.change,
-        items: trx.items.map((item) => ({
-          product_id: item.product_id,
-          unit_id: item.unit_id,
-          qty: item.qty,
-          conversion_rate: item.conversion_rate,
-          price: item.price,
-          line_total: item.line_total,
-        })),
+        items,
       };
 
-      const { data, error } = await supabase.rpc('process_offline_transaction', { payload });
+      let { data, error } = await (supabase.rpc as any)('process_offline_transaction', { payload });
+      // Beberapa implementasi RPC mengharapkan items sebagai JSON string, bukan array JS.
+      if (error?.message?.includes('malformed array literal')) {
+        const retry = await (supabase.rpc as any)('process_offline_transaction', {
+          payload: { ...payload, items: JSON.stringify(items) },
+        });
+        data = retry.data;
+        error = retry.error;
+      }
 
       if (error) {
         if (!firstError) firstError = error.message;
@@ -164,17 +174,17 @@ export const syncService = {
         continue;
       }
 
-      if (data?.success === true) {
+      const rpcData = data as { success?: boolean; error?: string } | null;
+      if (rpcData?.success === true) {
         await localDb.transactions.update(trx.id, {
           status: 'SYNCED',
           last_sync_error: undefined,
           sync_attempts: 0,
-          sync_status: 'synced'
         });
         syncedCount += 1;
       } else {
         await localDb.transactions.update(trx.id, { 
-          last_sync_error: data?.error || 'Unknown error',
+          last_sync_error: rpcData?.error || 'Unknown error',
           sync_attempts: attempts + 1
         });
       }
@@ -215,6 +225,7 @@ export const syncService = {
         .toArray();
       const cleanUnits = units.filter((unit) => unit.is_demo !== true);
 
+      const isDeleted = product.is_deleted === true;
       const productPayload = {
         id: product.id,
         name: product.name,
@@ -222,27 +233,53 @@ export const syncService = {
         base_unit: product.base_unit,
         stock_in_base_unit: product.stock_in_base_unit,
         updated_at: product.updated_at,
+        is_active: !isDeleted,
       };
 
-      const unitPayload = cleanUnits.map((unit) => ({
-        id: unit.unit_id,
-        product_id: product.id,
-        unit_name: unit.unit_name,
-        conversion_rate: unit.conversion_rate,
-        price: unit.price,
-        barcode: unit.barcode,
-      }));
+      const unitPayload = cleanUnits.map((unit) => {
+        const active = !isDeleted && unit.is_deleted !== true;
+        const barcode = unit.barcode?.trim();
+        return {
+          id: unit.unit_id,
+          product_id: product.id,
+          unit_name: unit.unit_name,
+          conversion_rate: unit.conversion_rate,
+          price: unit.price,
+          // Kosongkan barcode saat nonaktif agar tidak bentrok unique constraint.
+          barcode: active && barcode ? barcode : null,
+          is_active: active,
+        };
+      });
 
-      const productUpsert = await supabase.from('products').upsert(productPayload);
+      const productUpsert = await supabase.from('products').upsert(productPayload as any);
       if (productUpsert.error) {
         if (!firstError) firstError = productUpsert.error.message;
         continue;
       }
 
       if (unitPayload.length > 0) {
-        const unitUpsert = await supabase.from('product_units').upsert(unitPayload);
+        const activeBarcodes = unitPayload
+          .filter((u) => u.is_active && typeof u.barcode === 'string' && u.barcode.trim() !== '')
+          .map((u) => u.barcode as string);
+        if (activeBarcodes.length > 0) {
+          // Lepas barcode dari unit nonaktif lain di cloud agar tidak kena unique constraint.
+          const { error: clearBarcodeError } = await (supabase.from('product_units') as any)
+            .update({ barcode: null })
+            .in('barcode', activeBarcodes)
+            .eq('is_active', false);
+          if (clearBarcodeError && !firstError) {
+            // Non-fatal: lanjut coba upsert, error utama akan ditangkap di bawah.
+          }
+        }
+
+        const unitUpsert = await supabase.from('product_units').upsert(unitPayload as any);
         if (unitUpsert.error) {
-          if (!firstError) firstError = unitUpsert.error.message;
+          if (!firstError) {
+            const msg = unitUpsert.error.message || '';
+            firstError = msg.includes('product_units_barcode_key')
+              ? `Barcode bentrok di cloud (${msg}). Pastikan barcode tidak dipakai produk lain.`
+              : msg;
+          }
           continue;
         }
       }
@@ -259,6 +296,11 @@ export const syncService = {
               .anyOf(unitIds)
               .modify({ is_dirty: false });
           }
+          // Once deletion is pushed, keep local DB clean.
+          if (isDeleted) {
+            await localDb.catalog.where('product_id').equals(product.id).delete();
+            await localDb.products.delete(product.id);
+          }
         }
       );
       pushedCount += 1;
@@ -271,15 +313,15 @@ export const syncService = {
     };
   },
 
-  async pullCatalogDelta(): Promise<PullSyncResult> {
+  async pullCatalogDelta(force = false): Promise<PullSyncResult> {
     if (!supabase) {
       return { updatedCount: 0, mode: 'demo' };
     }
 
     const meta = await localDb.syncMeta.get('last_sync');
-    const lastSync = meta?.value || '1970-01-01T00:00:00.000Z';
+    const lastSync = force ? '1970-01-01T00:00:00.000Z' : meta?.value || '1970-01-01T00:00:00.000Z';
 
-    const { data, error } = await supabase
+    let query = supabase
       .from('products')
       .select(`
         id, name, category, base_unit, stock_in_base_unit, 
@@ -289,9 +331,11 @@ export const syncService = {
           id, unit_name, conversion_rate, price, barcode,
           is_primary, is_active, created_at, updated_at
         )
-      `)
-      .gt('updated_at', lastSync)
-      .eq('is_active', true);
+      `);
+    if (!force) {
+      query = query.gt('updated_at', lastSync);
+    }
+    const { data, error } = await query;
 
     if (error) {
       return {
@@ -310,13 +354,53 @@ export const syncService = {
 
     await localDb.transaction(
       'rw',
-      [localDb.products, localDb.catalog, localDb.syncMeta],
+      [localDb.products, localDb.catalog, localDb.syncMeta, localDb.heldCarts],
       async () => {
+        if (force) {
+          const remoteActiveIds = new Set(rows.filter((r) => r.is_active !== false).map((r) => r.id));
+          const localProducts = await localDb.products.toArray();
+          for (const local of localProducts) {
+            if (local.is_demo === true || local.is_dirty === true) continue;
+            if (!remoteActiveIds.has(local.id)) {
+              await localDb.catalog.where('product_id').equals(local.id).delete();
+              await localDb.products.delete(local.id);
+              const heldCarts = await localDb.heldCarts.toArray();
+              for (const held of heldCarts) {
+                const nextItems = held.items.filter((item) => item.product_id !== local.id);
+                if (nextItems.length === held.items.length) continue;
+                if (nextItems.length === 0) {
+                  await localDb.heldCarts.delete(held.id);
+                } else {
+                  await localDb.heldCarts.put({ ...held, items: nextItems });
+                }
+              }
+            }
+          }
+        }
         for (const remote of rows) {
           const localProduct = await localDb.products.get(remote.id);
           const keepLocal = Boolean(
             localProduct?.is_dirty && localProduct.is_demo !== true
           );
+
+          if (remote.is_active === false) {
+            // Remote deletion wins unless local has unsynced changes (conflict: keep local).
+            if (!keepLocal) {
+              await localDb.catalog.where('product_id').equals(remote.id).delete();
+              await localDb.products.delete(remote.id);
+              const heldCarts = await localDb.heldCarts.toArray();
+              for (const held of heldCarts) {
+                const nextItems = held.items.filter((item) => item.product_id !== remote.id);
+                if (nextItems.length === held.items.length) continue;
+                if (nextItems.length === 0) {
+                  await localDb.heldCarts.delete(held.id);
+                } else {
+                  await localDb.heldCarts.put({ ...held, items: nextItems });
+                }
+              }
+            }
+            continue;
+          }
 
           if (!keepLocal) {
             const productRecord: ProductRecord = {
@@ -328,11 +412,12 @@ export const syncService = {
               updated_at: remote.updated_at,
               is_demo: false,
               is_dirty: false,
+              is_deleted: false,
             };
             await localDb.products.put(productRecord);
           }
 
-          const remoteUnits = remote.product_units || [];
+          const remoteUnits = (remote.product_units || []).filter((u) => u.is_active !== false);
           const remoteIds = new Set(remoteUnits.map((u) => u.id));
           const localUnits = await localDb.catalog
             .where('product_id')
@@ -369,6 +454,7 @@ export const syncService = {
               updated_at: unit.updated_at,
               is_demo: false,
               is_dirty: false,
+              is_deleted: false,
             };
           });
 

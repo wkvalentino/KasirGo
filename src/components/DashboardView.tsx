@@ -49,7 +49,11 @@ export function DashboardView({
     [],
     [] as TransactionRecord[]
   );
-  const products = useLiveQuery(() => localDb.products.toArray(), [], [] as ProductRecord[]);
+  const products = useLiveQuery(
+    () => localDb.products.filter((p) => p.is_deleted !== true).toArray(),
+    [],
+    [] as ProductRecord[]
+  );
 
   const stats = useMemo(() => {
     const today = dayKey(new Date());

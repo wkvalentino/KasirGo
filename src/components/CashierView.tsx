@@ -63,7 +63,11 @@ export function CashierView({
   onResetCart,
   onCheckout,
 }: CashierViewProps) {
-  const catalogRows = useLiveQuery(() => localDb.catalog.toArray(), [], [] as CatalogUnitRecord[]);
+  const catalogRows = useLiveQuery(
+    () => localDb.catalog.filter((r) => r.is_deleted !== true).toArray(),
+    [],
+    [] as CatalogUnitRecord[]
+  );
   const heldCarts = useLiveQuery(
     () => localDb.heldCarts.orderBy('created_at').reverse().toArray(),
     [],

@@ -82,7 +82,7 @@ export function TransactionHistory({
     [] as HeldCartRecord[]
   );
   const catalogRows = useLiveQuery(
-    () => localDb.catalog.toArray(),
+    () => localDb.catalog.filter((r) => r.is_deleted !== true).toArray(),
     [],
     [] as CatalogUnitRecord[]
   );
@@ -814,29 +814,36 @@ export function TransactionHistory({
                             {t.payment_method === 'tunai' ? 'Tunai' : 'QRIS'}
                           </span>
                         </td>
-                        <td className="px-4 py-3 whitespace-nowrap">
-                          <span
-                            className={`inline-flex items-center gap-1.5 font-label text-label-sm ${
-                              t.last_sync_error
-                                ? 'text-red-700'
-                                : t.status === 'SYNCED'
-                                  ? 'text-emerald-700'
-                                  : 'text-amber-700'
-                            }`}
-                            title={t.last_sync_error || undefined}
-                          >
+                        <td className="px-4 py-3 whitespace-nowrap align-top">
+                          <div className="flex flex-col items-start gap-0.5">
                             <span
-                              className={`w-2 h-2 rounded-full ${
+                              className={`inline-flex items-center gap-1.5 font-label text-label-sm ${
                                 t.last_sync_error
-                                  ? 'bg-red-600'
+                                  ? 'text-red-700'
                                   : t.status === 'SYNCED'
-                                    ? 'bg-emerald-600'
-                                    : 'bg-amber-600'
+                                    ? 'text-emerald-700'
+                                    : 'text-amber-700'
                               }`}
-                              aria-hidden="true"
-                            />
-                            <span>{syncStateLabel(t)}</span>
-                          </span>
+                              title={t.last_sync_error || undefined}
+                            >
+                              <span
+                                className={`w-2 h-2 rounded-full ${
+                                  t.last_sync_error
+                                    ? 'bg-red-600'
+                                    : t.status === 'SYNCED'
+                                      ? 'bg-emerald-600'
+                                      : 'bg-amber-600'
+                                }`}
+                                aria-hidden="true"
+                              />
+                              <span>{syncStateLabel(t)}</span>
+                            </span>
+                            {t.last_sync_error && (
+                              <span className="font-body text-[11px] text-red-600 max-w-[260px] whitespace-normal break-words">
+                                {t.last_sync_error}
+                              </span>
+                            )}
+                          </div>
                         </td>
                         <td className="px-4 py-3 text-right whitespace-nowrap">
                           <span className="font-headline text-title-md text-slate-900 tabular-nums">

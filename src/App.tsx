@@ -147,9 +147,15 @@ export default function App() {
     (outcome: SyncOutcome) => {
       if (outcome.error) {
         showToast(`Sinkronisasi tertunda: ${outcome.error}`, 'warning');
-      } else if (outcome.syncedCount > 0) {
-        const modeSuffix = outcome.mode === 'demo' ? ' (Mode Demo Lokal)' : ' ke Supabase';
-        showToast(`${outcome.syncedCount} transaksi berhasil disinkronkan${modeSuffix}.`);
+        return;
+      }
+      const parts: string[] = [];
+      if (outcome.syncedCount > 0) parts.push(`${outcome.syncedCount} transaksi`);
+      if (outcome.pushedCount > 0) parts.push(`${outcome.pushedCount} produk dikirim`);
+      if (outcome.updatedCount > 0) parts.push(`${outcome.updatedCount} produk diperbarui`);
+      if (parts.length > 0) {
+        const modeSuffix = outcome.mode === 'demo' ? ' (Mode Demo Lokal)' : '';
+        showToast(`Sinkronisasi berhasil: ${parts.join(', ')}${modeSuffix}.`);
       }
     },
     [showToast]
@@ -551,11 +557,21 @@ export default function App() {
     const res = await triggerManualSync();
     if (res?.error) {
       showToast(res.error, 'warning');
-    } else if (res && res.syncedCount === 0) {
+      return;
+    }
+    if (!res) return;
+    const parts: string[] = [];
+    if (res.syncedCount > 0) parts.push(`${res.syncedCount} transaksi`);
+    if (res.pushedCount > 0) parts.push(`${res.pushedCount} produk dikirim`);
+    if (res.updatedCount > 0) parts.push(`${res.updatedCount} produk diperbarui`);
+    if (parts.length > 0) {
+      const modeSuffix = res.mode === 'demo' ? ' (Mode Demo Lokal)' : '';
+      showToast(`Sinkronisasi berhasil: ${parts.join(', ')}${modeSuffix}.`);
+    } else {
       showToast(
         res.mode === 'demo'
-          ? 'Semua transaksi sudah tersinkronisasi (Mode Demo Lokal).'
-          : 'Semua transaksi sudah tersinkronisasi dengan Supabase.'
+          ? 'Tidak ada perubahan untuk disinkronkan (Mode Demo Lokal).'
+          : 'Tidak ada perubahan untuk disinkronkan dengan Supabase.'
       );
     }
   }, [showToast, triggerManualSync]);

@@ -32,6 +32,7 @@ export interface ProductRecord {
   updated_at: string;
   is_demo?: boolean;
   is_dirty?: boolean;
+  is_deleted?: boolean;
 }
 
 export interface CatalogUnitRecord {
@@ -49,6 +50,7 @@ export interface CatalogUnitRecord {
   updated_at: string;
   is_demo?: boolean;
   is_dirty?: boolean;
+  is_deleted?: boolean;
 }
 
 export interface ProductUnitInput {

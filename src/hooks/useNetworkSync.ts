@@ -34,9 +34,10 @@ export function useNetworkSync(onSyncComplete?: (outcome: SyncOutcome) => void) 
 
       setIsSyncing(true);
       try {
-        const pushRes = await syncService.pushPendingTransactions(force);
+        // Push catalog first so product/unit FKs exist before transaction RPC.
         const catalogRes = await syncService.pushCatalogDelta();
-        const pullRes = await syncService.pullCatalogDelta();
+        const pushRes = await syncService.pushPendingTransactions(force);
+        const pullRes = await syncService.pullCatalogDelta(force);
         const outcome: SyncOutcome = {
           syncedCount: pushRes.syncedCount,
           pushedCount: catalogRes.pushedCount,
